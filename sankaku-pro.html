@@ -7,6 +7,7 @@
     <meta name="description" content="Discover the Sankaku Pro design from Bail Customs." />
     <link rel="stylesheet" href="style.css" />
     <script src="menu.js" defer></script>
+    <script src="site.js" defer></script>
   </head>
   <body>
     <header>
@@ -22,14 +23,16 @@
         </nav>
       </div>
     </header>
-    <main class="detail-page">
+    <p id="product-status" class="container">Loading product… <noscript>Enable JavaScript to view this product.</noscript></p>
+    <main class="detail-page" data-product-id="sankaku-pro" hidden>
       <div class="container detail-layout">
-        <div class="product-art detail-art art-sankaku"><span class="art-label">01 / PRECISION</span><img class="product-photo" src="images/SankakuPro.PNG" alt="Blue and black Sankaku Pro balisong displayed on a stone surface" decoding="async" /></div>
+        <div class="product-art detail-art art-sankaku"><img data-image class="product-photo" src="images/SankakuPro.PNG" alt="Blue and black Sankaku Pro balisong displayed on a stone surface" decoding="async" /></div>
         <div class="detail-copy">
-          <p class="eyebrow">SANKAKU SERIES</p>
-          <h1>Sankaku Pro</h1>
-          <p>A distinctive Bail Customs design. Contact us for current availability and details.</p>
-          <a href="contact.html" class="btn">Contact about Sankaku Pro <span aria-hidden="true">→</span></a>
+          <p class="eyebrow" data-series>SANKAKU SERIES</p>
+          <h1 data-name>Sankaku Pro</h1>
+          <p data-description>A distinctive Bail Customs design. Contact us for current availability and details.</p>
+          <p data-price></p>
+          <a href="contact.html" class="btn" data-contact>Contact about Sankaku Pro <span aria-hidden="true">→</span></a>
           <a href="all-products.html" class="back-link">← Back to all products</a>
         </div>
       </div>

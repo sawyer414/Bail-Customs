@@ -7,6 +7,7 @@
     <meta name="description" content="Explore Carbon Honey graphene pivot lubricant in Thin, Medium, and Thick viscosities." />
     <link rel="stylesheet" href="style.css" />
     <script src="menu.js" defer></script>
+    <script src="site.js" defer></script>
   </head>
   <body>
     <header>
@@ -22,14 +23,16 @@
         </nav>
       </div>
     </header>
-    <main class="detail-page">
+    <p id="product-status" class="container">Loading product… <noscript>Enable JavaScript to view this product.</noscript></p>
+    <main class="detail-page" data-product-id="carbon-honey" hidden>
       <div class="container detail-layout">
-        <div class="product-art detail-art art-carbon"><span class="art-label">CARBON HONEY</span><img class="product-photo" src="images/CarbonHoney_Medium.JPG" alt="Carbon Honey medium-viscosity graphene pivot lubricant" decoding="async" /></div>
+        <div class="product-art detail-art art-carbon"><img data-image class="product-photo" src="images/CarbonHoney_Medium.JPG" alt="Carbon Honey medium-viscosity graphene pivot lubricant" decoding="async" /></div>
         <div class="detail-copy">
-          <p class="eyebrow">PIVOT LUBRICANT</p>
-          <h1>Carbon Honey</h1>
-          <p>Graphene pivot lubricant for smooth balisong action. Choose the viscosity that suits your setup.</p>
-          <a href="contact.html" class="btn">Contact about Carbon Honey <span aria-hidden="true">→</span></a>
+          <p class="eyebrow" data-series>PIVOT LUBRICANT</p>
+          <h1 data-name>Carbon Honey</h1>
+          <p data-description>Graphene pivot lubricant for smooth balisong action. Choose the viscosity that suits your setup.</p>
+          <p data-price></p>
+          <a href="contact.html" class="btn" data-contact>Contact about Carbon Honey <span aria-hidden="true">→</span></a>
           <a href="all-products.html" class="back-link">← Back to all products</a>
         </div>
       </div>
