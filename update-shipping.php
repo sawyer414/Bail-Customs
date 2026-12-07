@@ -12,8 +12,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 $input = json_decode((string) file_get_contents('php://input'), true);
 $intentId = is_array($input) && is_string($input['payment_intent_id'] ?? null) ? $input['payment_intent_id'] : '';
-$country = is_array($input) && is_string($input['country'] ?? null) ? $input['country'] : '';
-if (!preg_match('/^pi_[A-Za-z0-9]+$/D', $intentId) || !preg_match('/^[A-Za-z]{2}$/D', $country)) {
+$address = [];
+foreach (['line1', 'line2', 'city', 'state', 'postal_code', 'country'] as $field) {
+    $value = is_array($input) && is_array($input['address'] ?? null) ? ($input['address'][$field] ?? '') : '';
+    $address[$field] = is_string($value) ? substr(trim($value), 0, 120) : '';
+}
+if (!preg_match('/^pi_[A-Za-z0-9]+$/D', $intentId) || !preg_match('/^[A-Za-z]{2}$/D', $address['country'])) {
     http_response_code(400);
     exit('{"error":"Invalid request."}');
 }
@@ -27,7 +31,7 @@ try {
         http_response_code(400);
         exit('{"error":"This order can no longer be changed."}');
     }
-    $shipping = shippingCents($country);
+    $shipping = shippingQuoteCents($address);
     $total = (int) $order['price_cents'] + $shipping;
     stripeRequest('POST', 'payment_intents/' . $intentId, ['amount' => $total]);
     $db->prepare('UPDATE orders SET amount_cents = ? WHERE payment_intent_id = ?')->execute([$total, $intentId]);
