@@ -9,6 +9,7 @@ function apply(input) {
 }
 
 const honey = form.querySelector("#carbon-honey-type");
+const honeyDefault = honey.value;
 
 function updateContact() {
   const lines = inputs.map((i) => `${i.closest(".field").firstElementChild.textContent.trim()}: ${i.dataset.name}`);
@@ -43,7 +44,7 @@ honey.parentElement.addEventListener("click", (e) => {
 });
 document.querySelector("#customizer-reset").addEventListener("click", () => {
   inputs.forEach((i) => pick(i, defaults[i.dataset.part], defaultNames[i.dataset.part]));
-  choose(honey.parentElement, "None", honey);
+  choose(honey.parentElement, honeyDefault, honey);
   updateContact();
 });
 updateContact();
