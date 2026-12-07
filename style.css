@@ -231,3 +231,13 @@ footer > .container > a:last-child:hover { color: var(--accent-bright); }
   .variant-card img { height: 320px; }
   .footer-inner { align-items: flex-start; flex-direction: column; justify-content: center; padding-top: 1rem; padding-bottom: 1rem; }
 }
+
+.customizer { padding: 4rem 0; }
+.customizer-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2.5rem; align-items: center; }
+.customizer-preview { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
+.customizer-preview svg { width: 100%; height: auto; display: block; }
+.customizer-controls { display: grid; gap: 1rem; }
+.customizer-controls label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--muted); }
+.customizer-controls input[type=color] { width: 64px; height: 36px; padding: 0; border: 1px solid var(--border); background: none; border-radius: 4px; cursor: pointer; }
+.customizer-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.5rem; }
+@media (max-width: 800px) { .customizer-grid { grid-template-columns: 1fr; } }
