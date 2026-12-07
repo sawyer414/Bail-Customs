@@ -16,5 +16,5 @@ function pageHeader(string $title): void
 
 function pageFooter(): void
 {
-    ?><footer><div class="container footer-inner"><a href="index.html" class="logo-image-link"><img class="logo-image" src="images/MiniLogo.JPG" alt="Bail Customs" /></a><span>&copy; 2026 Bail Customs. All rights reserved.</span><a href="contact.html">Contact</a></div></footer></body></html><?php
+    ?><footer><div class="container footer-inner"><a href="index.html" class="logo-image-link"><img class="logo-image" src="images/MiniLogo.JPG" alt="Bail Customs" /></a><span>&copy; 2026 Bail Customs. All rights reserved.</span><a href="contact.html">Contact</a><a href="admin.php">Admin</a></div></footer></body></html><?php
 }

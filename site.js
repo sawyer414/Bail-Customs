@@ -107,7 +107,13 @@ async function loadSite() {
     image.hidden = !product.image;
     if (product.image) image.src = product.image;
     image.alt = product.name;
-    detail.querySelector("[data-contact]").textContent = `Contact about ${product.name} →`;
+    const action = detail.querySelector("[data-contact]");
+    if (product.price_cents !== null && product.price_cents >= 50) {
+      action.textContent = `Buy ${product.name} →`;
+      action.href = `checkout.php?id=${encodeURIComponent(product.id)}`;
+    } else {
+      action.textContent = `Contact about ${product.name} →`;
+    }
     detail.hidden = false;
     document.querySelector("#product-status").remove();
   }
