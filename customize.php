@@ -29,6 +29,14 @@ pageHeader('Sankaku Pro');
       <label>Bite handle scale <input type="color" data-part="part-bite-scale" value="#2b2b2b" /></label>
       <label>Bite handle body <input type="color" data-part="part-bite-body" value="#3a3a3a" /></label>
       <label>Bite handle spacer <input type="color" data-part="part-bite-spacer" value="#c1a66b" /></label>
+      <label>Carbon Honey
+        <select id="carbon-honey-type" name="carbon-honey">
+          <option value="None">None</option>
+          <option value="Thin">Thin</option>
+          <option value="Medium">Medium</option>
+          <option value="Thick">Thick</option>
+        </select>
+      </label>
       <div class="customizer-actions">
         <button class="btn" type="button" id="customizer-reset">Reset</button>
         <a class="btn" id="customizer-contact" href="contact.html">Request this build <span aria-hidden="true">→</span></a>
