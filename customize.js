@@ -1,6 +1,7 @@
 const form = document.querySelector("#customizer-form");
-const inputs = [...form.querySelectorAll("select[data-part]")];
+const inputs = [...form.querySelectorAll("input[data-part]")];
 const defaults = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.value]));
+const defaultNames = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.dataset.name]));
 
 function apply(input) {
   document.getElementById(input.dataset.part).querySelectorAll("[fill]").forEach((s) => s.setAttribute("fill", input.value));
@@ -10,7 +11,7 @@ function apply(input) {
 const honey = form.querySelector("#carbon-honey-type");
 
 function updateContact() {
-  const lines = inputs.map((i) => `${i.closest(".field").firstElementChild.textContent.trim()}: ${i.selectedOptions[0].text}`);
+  const lines = inputs.map((i) => `${i.closest(".field").firstElementChild.textContent.trim()}: ${i.dataset.name}`);
   lines.push(`Carbon Honey: ${honey.value}`);
   const body = encodeURIComponent(`I'd like a custom butterfly knife.\n${lines.join("\n")}`);
   document.querySelector("#customizer-contact").href = `mailto:hello@balicustoms.example?subject=${encodeURIComponent("Custom build request")}&body=${body}`;
@@ -25,13 +26,23 @@ function choose(group, value, input) {
   });
 }
 
-inputs.forEach((i) => i.addEventListener("change", () => apply(i)));
+function pick(input, value, name) {
+  input.value = value;
+  input.dataset.name = name;
+  choose(input.nextElementSibling, value, input);
+  apply(input);
+}
+
+inputs.forEach((i) => i.nextElementSibling.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-value]");
+  if (b) pick(i, b.dataset.value, b.dataset.name);
+}));
 honey.parentElement.addEventListener("click", (e) => {
   const b = e.target.closest("[data-value]");
   if (b) { choose(honey.parentElement, b.dataset.value, honey); updateContact(); }
 });
 document.querySelector("#customizer-reset").addEventListener("click", () => {
-  inputs.forEach((i) => { i.value = defaults[i.dataset.part]; apply(i); });
+  inputs.forEach((i) => pick(i, defaults[i.dataset.part], defaultNames[i.dataset.part]));
   choose(honey.parentElement, "None", honey);
   updateContact();
 });
