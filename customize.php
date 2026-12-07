@@ -5,12 +5,14 @@ pageHeader('Sankaku Pro');
 $palette = ['#000000' => 'Black', '#A6A6A6' => 'Gray', '#FFFFFF' => 'White', '#77FF58' => 'Green', '#00E5F0' => 'Cyan', '#008BE0' => 'Blue', '#8000D5' => 'Purple', '#E000FF' => 'Magenta', '#EE95EE' => 'Pink', '#FF0000' => 'Red', '#FF8C00' => 'Orange'];
 $defaults = ['part-blade-body' => '#A6A6A6', 'part-blade-edge' => '#FFFFFF', 'part-safe-scale' => '#000000', 'part-safe-body' => '#000000', 'part-safe-spacer' => '#FF8C00', 'part-bite-scale' => '#000000', 'part-bite-body' => '#000000', 'part-bite-spacer' => '#FF8C00'];
 $colorSelect = function (string $part) use ($palette, $defaults): void {
-    echo '<select data-part="' . $part . '">';
+    echo '<span class="swatches" role="radiogroup"><input type="hidden" data-part="' . $part . '" value="' . $defaults[$part] . '">';
     foreach ($palette as $hex => $name) {
-        echo '<option value="' . $hex . '"' . ($hex === $defaults[$part] ? ' selected' : '') . '>' . $name . ' (' . $hex . ')</option>';
+        $on = $hex === $defaults[$part];
+        echo '<button type="button" class="swatch' . ($on ? ' selected' : '') . '" role="radio" aria-checked="' . ($on ? 'true' : 'false') . '" data-value="' . $hex . '" title="' . $name . '" aria-label="' . $name . '" style="background:' . $hex . '"></button>';
     }
-    echo '</select>';
+    echo '</span>';
 };
+$honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/CarbonHoney_Medium.JPG', 'Thick' => 'images/CarbonHoney_Thick.JPG'];
 ?>
 <main class="customizer">
   <div class="container customizer-grid">
@@ -30,22 +32,23 @@ $colorSelect = function (string $part) use ($palette, $defaults): void {
       <p class="eyebrow">SANKAKU SERIES · CUSTOMIZE</p>
       <h1>Sankaku Pro</h1>
       <p>A distinctive Bali Customs design. Choose your colors below, then contact us for current availability and details.</p>
-      <label>Blade body <?php $colorSelect('part-blade-body'); ?></label>
-      <label>Blade edge <?php $colorSelect('part-blade-edge'); ?></label>
-      <label>Safe handle scale <?php $colorSelect('part-safe-scale'); ?></label>
-      <label>Safe handle body <?php $colorSelect('part-safe-body'); ?></label>
-      <label>Safe handle spacer <?php $colorSelect('part-safe-spacer'); ?></label>
-      <label>Bite handle scale <?php $colorSelect('part-bite-scale'); ?></label>
-      <label>Bite handle body <?php $colorSelect('part-bite-body'); ?></label>
-      <label>Bite handle spacer <?php $colorSelect('part-bite-spacer'); ?></label>
-      <label>Carbon Honey
-        <select id="carbon-honey-type" name="carbon-honey">
-          <option value="None">None</option>
-          <option value="Thin">Thin</option>
-          <option value="Medium">Medium</option>
-          <option value="Thick">Thick</option>
-        </select>
-      </label>
+      <div class="field"><span class="field-label">Blade body</span> <?php $colorSelect('part-blade-body'); ?></div>
+      <div class="field"><span class="field-label">Blade edge</span> <?php $colorSelect('part-blade-edge'); ?></div>
+      <div class="field"><span class="field-label">Safe handle scale</span> <?php $colorSelect('part-safe-scale'); ?></div>
+      <div class="field"><span class="field-label">Safe handle body</span> <?php $colorSelect('part-safe-body'); ?></div>
+      <div class="field"><span class="field-label">Safe handle spacer</span> <?php $colorSelect('part-safe-spacer'); ?></div>
+      <div class="field"><span class="field-label">Bite handle scale</span> <?php $colorSelect('part-bite-scale'); ?></div>
+      <div class="field"><span class="field-label">Bite handle body</span> <?php $colorSelect('part-bite-body'); ?></div>
+      <div class="field"><span class="field-label">Bite handle spacer</span> <?php $colorSelect('part-bite-spacer'); ?></div>
+      <div class="field"><span class="field-label">Carbon Honey</span>
+        <div class="honey-picker" role="radiogroup">
+          <input type="hidden" id="carbon-honey-type" name="carbon-honey" value="None">
+          <button type="button" class="honey-option selected" role="radio" aria-checked="true" data-value="None"><span class="honey-none">None</span></button>
+          <?php foreach ($honeyImages as $label => $src): ?>
+          <button type="button" class="honey-option" role="radio" aria-checked="false" data-value="<?= $label ?>"><img src="<?= $src ?>" alt="<?= $label ?>" loading="lazy"><span><?= $label ?></span></button>
+          <?php endforeach; ?>
+        </div>
+      </div>
       <div class="customizer-actions">
         <button class="btn" type="button" id="customizer-reset">Reset</button>
         <a class="btn" id="customizer-contact" href="contact.html">Request this build <span aria-hidden="true">→</span></a>
