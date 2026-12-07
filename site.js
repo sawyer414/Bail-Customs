@@ -103,7 +103,7 @@ async function loadSite() {
       document.querySelector("#product-status").textContent = "This product is no longer available.";
       return;
     }
-    document.title = `${product.name} | Bail Customs`;
+    document.title = `${product.name} | Bali Customs`;
     detail.querySelector("[data-name]").textContent = product.name;
     detail.querySelector("[data-series]").textContent = product.series;
     detail.querySelector("[data-description]").textContent = product.description;

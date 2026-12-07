@@ -1,4 +1,4 @@
-# Bail Customs
+# Bali Customs
 
 The site requires PHP 8.0 or later with PDO MySQL enabled and a MySQL or
 MariaDB server. Serve it through a PHP-enabled web server; opening the HTML
