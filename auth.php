@@ -2,12 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__ . '/storage.php';
 
-function initializeAuth(PDO $db): void
-{
-    $db->exec('CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, username TEXT NOT NULL COLLATE NOCASE UNIQUE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
-    $db->exec('CREATE TABLE IF NOT EXISTS admin_login_attempts (address TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL)');
-}
-
 function createAdmin(PDO $db, $name, $username, $password): void
 {
     if (!is_string($name) || trim($name) === '' || strlen(trim($name)) > 120 ||
@@ -29,15 +23,15 @@ function loginAdmin(PDO $db, $username, $password, string $address): ?int
 {
     $address = hash('sha256', $address);
     $now = time();
-    $db->exec('BEGIN IMMEDIATE');
+    $db->beginTransaction();
     try {
-        $stmt = $db->prepare('DELETE FROM admin_login_attempts WHERE expires_at <= ?');
-        $stmt->execute([$now]);
-        $stmt = $db->prepare('SELECT attempts, expires_at FROM admin_login_attempts WHERE address = ?');
+        $stmt = $db->prepare('INSERT INTO admin_login_attempts (address, attempts, expires_at) VALUES (?, 0, ?) ON DUPLICATE KEY UPDATE address = address');
+        $stmt->execute([$address, $now + 900]);
+        $stmt = $db->prepare('SELECT attempts, expires_at FROM admin_login_attempts WHERE address = ? FOR UPDATE');
         $stmt->execute([$address]);
         $attempt = $stmt->fetch();
         if ($attempt && (int) $attempt['expires_at'] > $now && (int) $attempt['attempts'] >= 5) {
-            $db->exec('COMMIT');
+            $db->commit();
             return null;
         }
 
@@ -61,21 +55,21 @@ function loginAdmin(PDO $db, $username, $password, string $address): ?int
             }
             $stmt = $db->prepare('DELETE FROM admin_login_attempts WHERE address = ?');
             $stmt->execute([$address]);
-            $db->exec('COMMIT');
+            $db->commit();
             return (int) $admin['id'];
         }
 
         if (!$attempt || (int) $attempt['expires_at'] <= $now) {
-            $stmt = $db->prepare('INSERT OR REPLACE INTO admin_login_attempts (address, attempts, expires_at) VALUES (?, 1, ?)');
-            $stmt->execute([$address, $now + 900]);
+            $stmt = $db->prepare('UPDATE admin_login_attempts SET attempts = 1, expires_at = ? WHERE address = ?');
+            $stmt->execute([$now + 900, $address]);
         } else {
             $stmt = $db->prepare('UPDATE admin_login_attempts SET attempts = attempts + 1 WHERE address = ?');
             $stmt->execute([$address]);
         }
-        $db->exec('COMMIT');
+        $db->commit();
         return null;
     } catch (Throwable $e) {
-        $db->exec('ROLLBACK');
+        $db->rollBack();
         throw $e;
     }
 }

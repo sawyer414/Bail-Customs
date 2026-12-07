@@ -10,11 +10,10 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 
 try {
     $db = database();
-    initializeAuth($db);
 } catch (Throwable $e) {
     error_log((string) $e);
     http_response_code(500);
-    exit('Cannot open site data. Check the server logs and data directory permissions.');
+    exit('Cannot open site data. Check the server logs and MySQL connection settings.');
 }
 
 $error = '';
@@ -181,8 +180,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$products = $db->query('SELECT * FROM products ORDER BY rowid')->fetchAll();
-$pages = $db->query('SELECT * FROM pages ORDER BY rowid')->fetchAll();
+$products = $db->query('SELECT * FROM products ORDER BY sort_order')->fetchAll();
+$pages = $db->query('SELECT * FROM pages ORDER BY sort_order')->fetchAll();
 $notice = $_SESSION['notice'] ?? '';
 unset($_SESSION['notice']);
 $token = e($_SESSION['csrf']);

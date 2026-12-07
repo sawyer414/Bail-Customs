@@ -6,13 +6,13 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 try {
     $db = database();
-    $products = $db->query('SELECT * FROM products ORDER BY rowid')->fetchAll();
+    $products = $db->query('SELECT id, name, series, description, image, price_cents FROM products ORDER BY sort_order')->fetchAll();
     foreach ($products as &$product) {
         $product['url'] = productUrl($product['id']);
         $product['price_text'] = priceText($product['price_cents']);
     }
     unset($product);
-    echo json_encode(['products' => $products, 'pages' => $db->query('SELECT id, title FROM pages ORDER BY rowid')->fetchAll()], JSON_THROW_ON_ERROR);
+    echo json_encode(['products' => $products, 'pages' => $db->query('SELECT id, title FROM pages ORDER BY sort_order')->fetchAll()], JSON_THROW_ON_ERROR);
 } catch (Throwable $e) {
     error_log((string) $e);
     http_response_code(500);

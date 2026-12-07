@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Integration checks using PHP's development server and a temporary database."""
+"""Integration checks using PHP and two dedicated, empty MySQL databases."""
 import http.cookiejar
 from contextlib import closing
 import json
@@ -19,8 +19,63 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main():
+    test_db = os.environ.get("BAIL_TEST_DB_NAME")
+    migration_db = os.environ.get("BAIL_TEST_MIGRATION_DB_NAME")
+    if not test_db or not migration_db or test_db == migration_db:
+        raise RuntimeError("Set distinct BAIL_TEST_DB_NAME and BAIL_TEST_MIGRATION_DB_NAME to empty test databases.")
+    env = {**os.environ, "BAIL_DB_NAME": test_db}
+    migration_env = {**env, "BAIL_DB_NAME": migration_db}
+
+    def sql(code, environment):
+        result = subprocess.run(
+            ["php", "-r", "require 'db_connect.php'; $db = database(false); " + code],
+            cwd=ROOT, env=environment, text=True, capture_output=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    for db_env in (env, migration_env):
+        count = sql('echo $db->query("SELECT (SELECT COUNT(*) FROM site_meta WHERE name = \'site-initialized\') + (SELECT COUNT(*) FROM products) + (SELECT COUNT(*) FROM pages) + (SELECT COUNT(*) FROM admins) + (SELECT COUNT(*) FROM admin_login_attempts)")->fetchColumn();', db_env)
+        if count != "0":
+            raise RuntimeError("Test databases must be empty and not previously initialized.")
     with tempfile.TemporaryDirectory() as data_dir:
-        env = {**os.environ, "BAIL_DATA_DIR": data_dir}
+        invalid_source = Path(data_dir) / "invalid.sqlite"
+        with closing(sqlite3.connect(invalid_source)) as db:
+            db.execute("CREATE TABLE products (id TEXT)")
+            db.commit()
+        failed_migration = subprocess.run(
+            ["php", "migrate-sqlite-to-mysql.php", str(invalid_source)], cwd=ROOT, env=env,
+            text=True, capture_output=True,
+        )
+        assert failed_migration.returncode != 0
+        assert sql('echo $db->query("SELECT COUNT(*) FROM site_meta WHERE name = \'site-initialized\'")->fetchColumn();', env) == "0"
+        source = Path(data_dir) / "site.sqlite"
+        hashed = subprocess.run(
+            ["php", "-r", "echo password_hash('migrated test password', PASSWORD_DEFAULT);"],
+            cwd=ROOT, env=env, text=True, capture_output=True, check=True,
+        ).stdout
+        with closing(sqlite3.connect(source)) as db:
+            db.executescript("""
+                CREATE TABLE products (id TEXT PRIMARY KEY, name TEXT, series TEXT, description TEXT, image TEXT, price_cents INTEGER);
+                CREATE TABLE pages (id TEXT PRIMARY KEY, title TEXT, content TEXT);
+                CREATE TABLE admins (id INTEGER PRIMARY KEY, name TEXT, username TEXT, password_hash TEXT, created_at TEXT);
+                INSERT INTO products VALUES ('old-product', 'Old product', 'Old', 'Description', '', 1250);
+                INSERT INTO pages VALUES ('old-page', 'Old page', 'Content');
+            """)
+            db.execute("INSERT INTO admins VALUES (?, ?, ?, ?, ?)", (7, "Old admin", "old-admin", hashed, "2024-01-02 03:04:05"))
+            db.commit()
+        migration = subprocess.run(
+            ["php", "migrate-sqlite-to-mysql.php", str(source)], cwd=ROOT, env=migration_env,
+            text=True, capture_output=True,
+        )
+        assert migration.returncode == 0, migration.stderr
+        migrated = json.loads(sql('echo json_encode([$db->query("SELECT id, name FROM products")->fetchAll(), $db->query("SELECT id, title FROM pages")->fetchAll(), $db->query("SELECT id, username, password_hash, created_at FROM admins")->fetchAll()]);', migration_env))
+        assert migrated[0][0]["id"] == "old-product"
+        assert migrated[1][0]["id"] == "old-page"
+        assert int(migrated[2][0]["id"]) == 7 and migrated[2][0]["password_hash"] == hashed
+        assert migrated[2][0]["created_at"] == "2024-01-02 03:04:05"
+        assert sql('require "auth.php"; echo loginAdmin($db, "old-admin", "migrated test password", "test-address");', migration_env) == "7"
+        assert subprocess.run(["php", "migrate-sqlite-to-mysql.php", str(source)], cwd=ROOT, env=migration_env, capture_output=True).returncode != 0
         bootstrap = subprocess.run(
             ["php", "create-first-admin.php"], cwd=ROOT, env=env,
             input="First Admin\nfirst-admin\ncorrect horse battery\n",
@@ -33,11 +88,10 @@ def main():
             text=True, capture_output=True,
         )
         assert duplicate_bootstrap.returncode != 0
-        with closing(sqlite3.connect(Path(data_dir) / "site.sqlite")) as db:
-            row = db.execute("SELECT id, name, username, password_hash, created_at FROM admins").fetchone()
-            assert row[0] and row[1:3] == ("First Admin", "first-admin")
-            assert row[3] != "correct horse battery" and row[3].startswith("$")
-            assert row[4]
+        row = json.loads(sql('echo json_encode($db->query("SELECT id, name, username, password_hash, created_at FROM admins")->fetch());', env))
+        assert row["id"] and row["name"] == "First Admin" and row["username"] == "first-admin"
+        assert row["password_hash"] != "correct horse battery" and row["password_hash"].startswith("$")
+        assert row["created_at"]
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -127,9 +181,7 @@ def main():
             for _ in range(5):
                 assert post("login", username="second-admin", password="wrong password")[0] == 401
             assert post("login", username="second-admin", password="second secure password")[0] == 401
-            with closing(sqlite3.connect(Path(data_dir) / "site.sqlite")) as db:
-                db.execute("UPDATE admin_login_attempts SET expires_at = 0")
-                db.commit()
+            sql('$db->exec("UPDATE admin_login_attempts SET expires_at = 0");', env)
             assert post("login", username="second-admin", password="second secure password")[0] == 200
             print("Admin integration checks passed.")
         finally:

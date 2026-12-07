@@ -1,8 +1,8 @@
 # Bail Customs
 
-The site requires PHP 8.0 or later with PDO SQLite enabled. Serve it through a
-PHP-enabled web server; opening the HTML files directly or using GitHub Pages
-will not load the catalog.
+The site requires PHP 8.0 or later with PDO MySQL enabled and a MySQL or
+MariaDB server. Serve it through a PHP-enabled web server; opening the HTML
+files directly or using GitHub Pages will not load the catalog.
 
 Visit `/admin.php` to add, edit and remove products and simple text pages.
 Products appear on the home page and product listing; pages appear in navigation.
@@ -11,13 +11,53 @@ first be uploaded to the site's `images/` folder, then entered as a path such as
 `images/example.jpg`. The original product pages retain their extra photos and
 sections. Existing core pages are not managed by the page editor.
 
-Before signing in for the first time, run `php create-first-admin.php` on the
-server, from the site directory, with the same `BAIL_DATA_DIR` setting used by
-the web server. The command prompts for a name, username, and password and
-works only while no administrator exists. Password input is visible in the
-terminal, so use a private terminal. Once signed in, an administrator can
-create additional accounts from the admin page. Passwords must be 12-72 bytes;
-only password hashes are stored in the database, never plaintext passwords.
+## Database setup
+
+Create an empty MySQL database and a dedicated MySQL user with permission to
+connect to it and create and modify tables. Configure these environment
+variables for **both** the web server's PHP process and the command-line PHP
+process (PHP-FPM and hosting panels may need separate configuration):
+
+| Variable | Value |
+| --- | --- |
+| `BAIL_DB_HOST` | MySQL server hostname; defaults to `127.0.0.1` |
+| `BAIL_DB_PORT` | MySQL port; defaults to `3306` |
+| `BAIL_DB_NAME` | Database name; defaults to `Bail_Customs` |
+| `BAIL_DB_USER` | MySQL username; defaults to `root` |
+| `BAIL_DB_PASSWORD` | MySQL password; required |
+
+Set the password through your hosting provider's secure configuration, not in
+source code or a web-accessible file. Override `BAIL_DB_USER` with a dedicated
+user instead of `root` for production. MySQL Workbench uses the same server and
+database details but does not configure the website. `db_connect.php` reads
+these settings and creates the required tables. The database user needs
+`CREATE`, `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges.
+
+### Migrating an existing SQLite site
+
+Back up the existing `site.sqlite` first. Stop the website while migrating so
+no writes are missed, and use a **new, empty** MySQL database. Before opening
+the updated site or running the first-admin command, set the MySQL environment
+variables for CLI PHP and run:
+
+```text
+php migrate-sqlite-to-mysql.php /path/to/bail-customs-data/site.sqlite
+```
+
+CLI PHP needs both PDO SQLite and PDO MySQL for migration. The old SQLite file
+is unchanged. Products, pages and administrators (including their existing
+password hashes) are copied; login-attempt counters are not. The migration
+refuses an already initialized or non-empty target. After it succeeds, start
+the updated site with the same MySQL settings and sign in with the existing
+admin account. Back up the MySQL database regularly.
+
+For a fresh site without an existing administrator, run
+`php create-first-admin.php` on the server from the site directory with the
+same MySQL settings as the web server. The command prompts for a name,
+username, and password and works only while no administrator exists. Password
+input is visible in the terminal, so use a private terminal. Once signed in,
+an administrator can create additional accounts from the admin page.
+Passwords must be 12-72 bytes; only hashes are stored.
 
 Use HTTPS for the admin page: passwords and session cookies must not be sent
 over an unencrypted connection. Five failed login attempts block further
@@ -25,25 +65,16 @@ attempts from the same server-observed IP address for 15 minutes. A reverse
 proxy may cause visitors to share an address and therefore the same limit;
 configure access controls at the proxy if appropriate.
 
-On first use the app creates a SQLite database containing the two original
-products. The connection and database initialization are in `db_connect.php`.
-By default the database is stored in `bail-customs-data` in the parent directory
-of the site. Alternatively set the `BAIL_DATA_DIR` environment variable in the
-PHP process to an absolute path **outside the web root**. The PHP process must
-be able to create and write to the directory and its SQLite files. Do not put
-the database inside the deployed site. Back up the entire database directory
-and preserve it across deployments; deploying code does not transfer or
-overwrite changes made through the admin. For multiple servers, use a single
-host with persistent storage or a database designed for shared access.
-
 If the admin page reports "Cannot open site data", check the PHP server error
-log for the underlying error. Confirm that PDO SQLite is enabled and that the
-web server user can create and write the configured data directory and SQLite
-files. Creating a login does not fix a database or directory permissions error.
+log for the underlying error. Confirm that PDO MySQL is enabled, the configured
+server and database are reachable, and the MySQL user has the required access.
 
-For local development, create a writable data directory outside the web root
-and run `BAIL_DATA_DIR=/absolute/path/to/data php -S 127.0.0.1:8000`, then
-visit `http://127.0.0.1:8000/`. JavaScript is required for catalog listings,
-the original product pages, and dynamically managed navigation.
+For local development, configure the MySQL environment variables and run
+`php -S 127.0.0.1:8000`, then visit `http://127.0.0.1:8000/`. JavaScript is
+required for catalog listings, the original product pages, and dynamically
+managed navigation.
 
-Run the integration checks with `python3 tests/admin_test.py` (requires PHP).
+Run the integration checks with `python3 tests/admin_test.py` (requires PHP
+with PDO MySQL and SQLite). Set the MySQL connection variables above and set
+`BAIL_TEST_DB_NAME` and `BAIL_TEST_MIGRATION_DB_NAME` to two distinct,
+dedicated, empty test databases. The tests populate both databases.
