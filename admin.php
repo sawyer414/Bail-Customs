@@ -1,13 +1,16 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/storage.php';
+require __DIR__ . '/auth.php';
 
+header('Cache-Control: no-store');
+ini_set('session.use_strict_mode', '1');
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
 session_start();
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 
 try {
     $db = database();
+    initializeAuth($db);
 } catch (Throwable $e) {
     error_log((string) $e);
     http_response_code(500);
@@ -15,19 +18,93 @@ try {
 }
 
 $error = '';
+$admin = false;
+if (isset($_SESSION['admin_id']) && is_int($_SESSION['admin_id'])) {
+    $stmt = $db->prepare('SELECT id, name FROM admins WHERE id = ?');
+    $stmt->execute([$_SESSION['admin_id']]);
+    $admin = $stmt->fetch();
+    if (!$admin) {
+        unset($_SESSION['admin_id']);
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token = $_POST['csrf'] ?? '';
     if (!is_string($token) || !hash_equals($_SESSION['csrf'], $token)) {
         http_response_code(403);
         exit('Invalid form token. Reload the page and try again.');
     }
+    $action = $_POST['action'] ?? '';
+    if ($action === 'login' && !$admin) {
+        try {
+            $id = loginAdmin($db, $_POST['username'] ?? '', $_POST['password'] ?? '', $_SERVER['REMOTE_ADDR'] ?? '');
+            if ($id !== null) {
+                if (!session_regenerate_id(true)) {
+                    throw new RuntimeException('Unable to regenerate session ID.');
+                }
+                $_SESSION['admin_id'] = $id;
+                $_SESSION['csrf'] = bin2hex(random_bytes(32));
+                header('Location: admin.php', true, 303);
+                exit;
+            }
+            http_response_code(401);
+            $error = 'Invalid credentials or too many attempts. Please wait 15 minutes after repeated failures.';
+        } catch (Throwable $e) {
+            error_log((string) $e);
+            http_response_code(500);
+            $error = 'Unable to sign in. Check the server logs.';
+        }
+    } elseif (!$admin) {
+        http_response_code(403);
+        exit('Sign in to access administration.');
+    } elseif ($action === 'logout') {
+        $_SESSION = [];
+        if (!session_regenerate_id(true)) {
+            error_log('Unable to regenerate session ID during logout.');
+            http_response_code(500);
+            exit('Unable to sign out. Check the server logs.');
+        }
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+        header('Location: admin.php', true, 303);
+        exit;
+    }
+}
+
+if (!$admin) {
+    $token = e($_SESSION['csrf']);
+    ?>
+    <!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin sign in | Bail Customs</title><link rel="stylesheet" href="style.css" /></head>
+    <body><main class="container admin-main">
+    <h1>Administrator sign in</h1>
+    <?php if ($error !== ''): ?><p class="admin-message" role="alert"><?= e($error) ?></p><?php endif; ?>
+    <form method="post" class="admin-form">
+      <input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="login" />
+      <label>Username <input name="username" maxlength="64" autocomplete="username" required /></label>
+      <label>Password <input type="password" name="password" maxlength="72" autocomplete="current-password" required /></label>
+      <button class="btn" type="submit">Sign in</button>
+    </form><p><a class="text-link" href="index.html">View site</a></p>
+    </main></body></html>
+    <?php
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $action = $_POST['action'] ?? '';
         $id = $_POST['id'] ?? '';
         if (!is_string($action) || !is_string($id) || ($id !== '' && !preg_match('/^[a-z0-9-]{1,64}$/D', $id))) {
             throw new InvalidArgumentException('Invalid request.');
         }
-        if (in_array($action, ['delete-product', 'delete-page'], true)) {
+        if ($action === 'create-admin') {
+            try {
+                createAdmin($db, $_POST['name'] ?? '', $_POST['username'] ?? '', $_POST['password'] ?? '');
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') {
+                    throw new InvalidArgumentException('That username is already in use.');
+                }
+                throw $e;
+            }
+        } elseif (in_array($action, ['delete-product', 'delete-page'], true)) {
             $table = $action === 'delete-product' ? 'products' : 'pages';
             $stmt = $db->prepare("DELETE FROM $table WHERE id = ?");
             $stmt->execute([$id]);
@@ -142,7 +219,8 @@ function deleteForm(string $action, string $id, string $token): void
 ?>
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin | Bail Customs</title><link rel="stylesheet" href="style.css" /></head>
 <body><main class="container admin-main">
-<h1>Site administration</h1><p><strong>Warning: this page has no access control. Anyone who can reach it can change or delete your content.</strong></p><p><a class="text-link" href="index.html">View site</a></p>
+<h1>Site administration</h1><p>Signed in as <?= e($admin['name']) ?>. <a class="text-link" href="index.html">View site</a></p>
+<form method="post"><input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="logout" /><button class="admin-delete" type="submit">Sign out</button></form>
 <?php if ($error !== ''): ?><p class="admin-message" role="alert"><?= e($error) ?> Your changes were not saved; use your browser's back button to recover your input.</p><?php endif; ?>
 <?php if ($notice !== ''): ?><p class="admin-message" role="status"><?= e($notice) ?></p><?php endif; ?>
 <section><h2>Products</h2><p>Images must already exist in the site's images folder.</p>
@@ -151,4 +229,13 @@ function deleteForm(string $action, string $id, string $token): void
 </section><section><h2>Content pages</h2><p>These pages appear in the site navigation.</p>
 <details><summary>Add page</summary><?php pageForm(['id' => '', 'title' => '', 'content' => ''], $token); ?></details>
 <?php foreach ($pages as $p): ?><details><summary><?= e($p['title']) ?></summary><?php pageForm($p, $token); deleteForm('delete-page', $p['id'], $token); ?></details><?php endforeach; ?>
+</section><section><h2>Administrators</h2>
+<details><summary>Add administrator</summary>
+<form method="post" class="admin-form">
+  <input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="create-admin" />
+  <label>Name <input name="name" maxlength="120" required /></label>
+  <label>Username <input name="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9._-]{3,64}" autocomplete="off" required /></label>
+  <label>Password (12-72 bytes) <input type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required /></label>
+  <button class="btn" type="submit">Create administrator</button>
+</form></details>
 </section></main></body></html>
