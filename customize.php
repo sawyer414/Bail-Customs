@@ -5,11 +5,13 @@ pageHeader('Sankaku Pro');
 $palette = ['#000000' => 'Black', '#A6A6A6' => 'Gray', '#FFFFFF' => 'White', '#77FF58' => 'Green', '#00E5F0' => 'Cyan', '#008BE0' => 'Blue', '#8000D5' => 'Purple', '#E000FF' => 'Magenta', '#EE95EE' => 'Pink', '#FF0000' => 'Red', '#FF8C00' => 'Orange'];
 $defaults = ['part-blade-body' => '#A6A6A6', 'part-blade-edge' => '#FFFFFF', 'part-safe-scale' => '#000000', 'part-safe-body' => '#000000', 'part-safe-spacer' => '#FF8C00', 'part-bite-scale' => '#000000', 'part-bite-body' => '#000000', 'part-bite-spacer' => '#FF8C00'];
 $colorSelect = function (string $part) use ($palette, $defaults): void {
-    echo '<select data-part="' . $part . '">';
+    echo '<input type="hidden" data-part="' . $part . '" value="' . $defaults[$part] . '" data-name="' . $palette[$defaults[$part]] . '">';
+    echo '<div class="swatches" role="radiogroup">';
     foreach ($palette as $hex => $name) {
-        echo '<option value="' . $hex . '"' . ($hex === $defaults[$part] ? ' selected' : '') . '>' . $name . '</option>';
+        $on = $hex === $defaults[$part];
+        echo '<button type="button" class="swatch' . ($on ? ' selected' : '') . '" role="radio" aria-checked="' . ($on ? 'true' : 'false') . '" data-value="' . $hex . '" data-name="' . $name . '" title="' . $name . '" aria-label="' . $name . '" style="background:' . $hex . '"></button>';
     }
-    echo '</select>';
+    echo '</div>';
 };
 $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/CarbonHoney_Medium.JPG', 'Thick' => 'images/CarbonHoney_Thick.JPG'];
 ?>
