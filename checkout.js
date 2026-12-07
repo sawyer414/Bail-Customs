@@ -17,14 +17,47 @@
   }
 
   const elements = stripe.elements({ clientSecret: data.clientSecret });
+  const summary = document.getElementById('order-summary');
+  const money = function (cents) { return '$' + (cents / 100).toFixed(2); };
+  const showTotal = function (shippingCents) {
+    summary.textContent = 'Shipping ' + money(shippingCents) + ' — Total ' + money(data.priceCents + shippingCents);
+    button.textContent = 'Pay ' + money(data.priceCents + shippingCents);
+  };
+  showTotal(data.shippingCents);
+
+  let lastCountry = 'US';
+  let pending = Promise.resolve();
   const address = elements.create('address', { mode: 'shipping' });
   address.mount('#address-element');
+  address.on('change', function (event) {
+    const country = event.value && event.value.address && event.value.address.country;
+    if (!country || country === lastCountry) return;
+    lastCountry = country;
+    button.disabled = true;
+    pending = pending.then(async function () {
+      const res = await fetch('update-shipping.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_intent_id: data.paymentIntentId, country: country })
+      });
+      const update = await res.json();
+      if (!res.ok) {
+        message.textContent = update.error || 'Unable to calculate shipping.';
+        return;
+      }
+      message.textContent = '';
+      showTotal(update.shipping_cents);
+      await elements.fetchUpdates();
+      button.disabled = false;
+    });
+  });
   elements.create('payment').mount('#payment-element');
 
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
     button.disabled = true;
     message.textContent = '';
+    await pending;
     const shipping = await address.getValue();
     if (!shipping.complete) {
       message.textContent = 'Please enter your shipping address.';

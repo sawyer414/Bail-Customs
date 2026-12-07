@@ -25,11 +25,12 @@ pageHeader('Checkout');
 <main class="detail-page"><div class="container">
 <h1>Checkout</h1>
 <p><?= e($product['name']) ?> — <?= e(priceText($product['price_cents'])) ?></p>
+<p id="order-summary">Shipping and total are calculated from your address.</p>
 <form id="payment-form" class="admin-form" data-product="<?= e($product['id']) ?>" data-key="<?= e($publishableKey) ?>">
   <label>Email for receipt <input type="email" id="email" autocomplete="email" required /></label>
   <div id="address-element"></div>
   <div id="payment-element"></div>
-  <button class="btn" id="submit" type="submit">Pay <?= e(priceText($product['price_cents'])) ?></button>
+  <button class="btn" id="submit" type="submit">Pay</button>
   <p id="payment-message" role="alert"></p>
 </form>
 <a class="back-link" href="<?= e(productUrl($product['id'])) ?>">← Back to product</a>
