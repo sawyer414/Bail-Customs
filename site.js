@@ -62,7 +62,15 @@ async function loadSite() {
 
   document.querySelectorAll("[data-product-grid]").forEach((grid) => {
     const featured = grid.dataset.productGrid === "featured";
-    const products = featured ? data.products.slice(0, 2) : data.products;
+    const customCard = {
+      name: "Custom Knife",
+      series: "Build your own",
+      price_text: "Made to order",
+      description: "Design your own Bail Customs knife.",
+      url: "customize.php",
+      image: "images/SankakuPro.PNG",
+    };
+    const products = featured ? data.products.slice(0, 2) : [...data.products, customCard];
     grid.replaceChildren(...products.map((product) => renderProduct(product, featured)));
     if (!products.length) grid.textContent = "No products are currently available.";
   });
