@@ -25,20 +25,22 @@
   };
   showTotal(data.shippingCents);
 
-  let lastCountry = 'US';
+  let lastKey = '';
   let pending = Promise.resolve();
   const address = elements.create('address', { mode: 'shipping' });
   address.mount('#address-element');
   address.on('change', function (event) {
-    const country = event.value && event.value.address && event.value.address.country;
-    if (!country || country === lastCountry) return;
-    lastCountry = country;
+    const addr = event.value && event.value.address;
+    if (!addr || !addr.country || !addr.postal_code || !addr.line1 || !addr.city) return;
+    const key = JSON.stringify(addr);
+    if (key === lastKey) return;
+    lastKey = key;
     button.disabled = true;
     pending = pending.then(async function () {
       const res = await fetch('update-shipping.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payment_intent_id: data.paymentIntentId, country: country })
+        body: JSON.stringify({ payment_intent_id: data.paymentIntentId, address: addr })
       });
       const update = await res.json();
       if (!res.ok) {

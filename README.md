@@ -106,3 +106,11 @@ Run the integration checks with `python3 tests/admin_test.py` (requires PHP
 with PDO MySQL and SQLite). Set the MySQL connection variables above and set
 `BAIL_TEST_DB_NAME` and `BAIL_TEST_MIGRATION_DB_NAME` to two distinct,
 dedicated, empty test databases. The tests populate both databases.
+
+## Live shipping rates (EasyPost)
+
+Shipping is quoted from the cheapest USD EasyPost rate for the customer's address. If it isn't
+configured or the lookup fails, flat rates from `shipping.php` are used. Environment variables:
+`EASYPOST_API_KEY`, `SHIP_FROM_STREET1`, `SHIP_FROM_CITY`, `SHIP_FROM_STATE`, `SHIP_FROM_ZIP`,
+`SHIP_FROM_COUNTRY` (default `US`), and optional parcel defaults `SHIP_PARCEL_LENGTH_IN`,
+`SHIP_PARCEL_WIDTH_IN`, `SHIP_PARCEL_HEIGHT_IN`, `SHIP_PARCEL_WEIGHT_OZ` (default 10×8×4 in, 16 oz).
