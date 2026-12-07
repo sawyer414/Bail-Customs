@@ -79,7 +79,13 @@ async function loadSite() {
   const data = await response.json();
   const nav = document.querySelector("#site-nav");
   nav.replaceChildren(link("Home", "index.html"), link("All Products", "all-products.html"));
-  data.products.forEach((product) => nav.append(link(product.name, product.url)));
+  let honeyLinked = false;
+  data.products.forEach((product) => {
+    if (product.id.startsWith("carbon-honey-")) {
+      if (!honeyLinked) nav.append(link("Carbon Honey", "carbon-honey.html"));
+      honeyLinked = true;
+    } else nav.append(link(product.name, product.url));
+  });
   data.pages.forEach((page) => nav.append(link(page.title, `page.php?id=${encodeURIComponent(page.id)}`)));
   nav.append(link("Customize", "customize.php"), link("Contact", "contact.html"));
   const current = new URL(location.href);
@@ -90,10 +96,11 @@ async function loadSite() {
 
   document.querySelectorAll("[data-product-grid]").forEach((grid) => {
     const featured = grid.dataset.productGrid === "featured";
-    const products = featured ? data.products.slice(0, 2) : data.products;
+    const honey = grid.dataset.productGrid === "carbon-honey";
+    const products = featured ? data.products.slice(0, 2) : honey ? data.products.filter((p) => p.id.startsWith("carbon-honey-")) : data.products;
     grid.replaceChildren(...products.map((product) => renderProduct(product, featured)));
     if (!products.length) grid.textContent = "No products are currently available.";
-    if (!featured) grid.append(renderCustomizeCard());
+    if (!featured && !honey) grid.append(renderCustomizeCard());
   });
 
   const detail = document.querySelector("[data-product-id]");
