@@ -40,6 +40,11 @@ function renderProduct(product, featured) {
   const arrow = link("↗", product.url);
   arrow.className = "arrow-link";
   arrow.setAttribute("aria-label", `View ${product.name}`);
+  if (product.checkout_url) {
+    const buy = link("Buy now", product.checkout_url);
+    buy.className = "btn";
+    copy.append(buy);
+  }
   info.append(copy, arrow);
   card.append(art, info);
   return card;
@@ -107,7 +112,13 @@ async function loadSite() {
     image.hidden = !product.image;
     if (product.image) image.src = product.image;
     image.alt = product.name;
-    detail.querySelector("[data-contact]").textContent = `Contact about ${product.name} →`;
+    const contact = detail.querySelector("[data-contact]");
+    contact.textContent = `Contact about ${product.name} →`;
+    if (product.checkout_url) {
+      const buy = link("Buy now", product.checkout_url);
+      buy.className = "btn";
+      contact.before(buy, " ");
+    }
     detail.hidden = false;
     document.querySelector("#product-status").remove();
   }

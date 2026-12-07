@@ -2,10 +2,16 @@
 declare(strict_types=1);
 require __DIR__ . '/stripe.php';
 
-$secret = getenv('STRIPE_WEBHOOK_SECRET');
 $payload = (string) file_get_contents('php://input');
 $header = $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '';
-if (!is_string($secret) || $secret === '' || !verifyStripeSignature($payload, $header, $secret)) {
+try {
+    $secret = stripeSetting('STRIPE_WEBHOOK_SECRET');
+} catch (Throwable $e) {
+    error_log((string) $e);
+    http_response_code(500);
+    exit('Error.');
+}
+if ($secret === '' || !verifyStripeSignature($payload, $header, $secret)) {
     http_response_code(400);
     exit('Invalid signature.');
 }

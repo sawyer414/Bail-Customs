@@ -14,8 +14,10 @@ sections. Existing core pages are not managed by the page editor.
 ## Stripe payments
 
 Products with a price of at least $0.50 show a "Buy now" button that opens
-`checkout.php`, which embeds Stripe's Payment Element. Set these environment
-variables for the web server's PHP process (never in source code):
+`checkout.php`, which embeds Stripe's Payment Element. Sign in at `/admin.php`
+and enter your keys under **Stripe payments** (buttons appear once the secret and
+publishable keys are saved). Alternatively set these environment variables for
+the web server's PHP process, which take precedence over saved settings:
 
 | Variable | Value |
 | --- | --- |

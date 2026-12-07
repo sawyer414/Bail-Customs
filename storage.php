@@ -20,3 +20,21 @@ function priceText($cents): string
 {
     return $cents === null ? 'Contact for pricing' : '$' . number_format((int) $cents / 100, 2);
 }
+
+// Stripe settings saved in the admin page; environment variables take precedence.
+function stripeSetting(string $name): string
+{
+    $value = getenv($name);
+    if (is_string($value) && $value !== '') {
+        return $value;
+    }
+    $stmt = database()->prepare('SELECT value FROM settings WHERE name = ?');
+    $stmt->execute([$name]);
+    $stored = $stmt->fetchColumn();
+    return is_string($stored) ? $stored : '';
+}
+
+function stripeConfigured(): bool
+{
+    return stripeSetting('STRIPE_SECRET_KEY') !== '' && stripeSetting('STRIPE_PUBLISHABLE_KEY') !== '';
+}
