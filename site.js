@@ -50,29 +50,6 @@ function renderProduct(product, featured) {
   return card;
 }
 
-function renderCustomizeCard() {
-  const card = document.createElement("article");
-  card.className = "product-card";
-  const info = document.createElement("div");
-  info.className = "product-info";
-  const copy = document.createElement("div");
-  const type = document.createElement("p");
-  type.className = "product-type";
-  type.textContent = "Custom build";
-  const title = document.createElement("h2");
-  title.textContent = "Customize your knife";
-  const description = document.createElement("p");
-  description.className = "product-description";
-  description.textContent = "Choose your own colors and options, then request your build.";
-  copy.append(type, title, description);
-  const arrow = link("↗", "customize.php");
-  arrow.className = "arrow-link";
-  arrow.setAttribute("aria-label", "Customize your knife");
-  info.append(copy, arrow);
-  card.append(info);
-  return card;
-}
-
 async function loadSite() {
   const response = await fetch("site-data.php", { cache: "no-store" });
   if (!response.ok) throw new Error("Site data could not be loaded.");
@@ -87,7 +64,7 @@ async function loadSite() {
     } else nav.append(link(product.name, product.url));
   });
   data.pages.forEach((page) => nav.append(link(page.title, `page.php?id=${encodeURIComponent(page.id)}`)));
-  nav.append(link("Customize", "customize.php"), link("Contact", "contact.html"));
+  nav.append(link("Contact", "contact.html"));
   const current = new URL(location.href);
   nav.querySelectorAll("a").forEach((a) => {
     const target = new URL(a.href);
@@ -100,7 +77,6 @@ async function loadSite() {
     const products = featured ? data.products.slice(0, 2) : honey ? data.products.filter((p) => p.id.startsWith("carbon-honey-")) : data.products;
     grid.replaceChildren(...products.map((product) => renderProduct(product, featured)));
     if (!products.length) grid.textContent = "No products are currently available.";
-    if (!featured && !honey) grid.append(renderCustomizeCard());
   });
 
   const detail = document.querySelector("[data-product-id]");
@@ -139,7 +115,7 @@ loadSite().catch((error) => {
   const status = document.querySelector("#product-status");
   if (status) status.textContent = "This product is temporarily unavailable.";
   const nav = document.querySelector("#site-nav");
-  nav.replaceChildren(link("Home", "index.html"), link("All Products", "all-products.html"), link("Customize", "customize.php"), link("Contact", "contact.html"));
+  nav.replaceChildren(link("Home", "index.html"), link("All Products", "all-products.html"), link("Contact", "contact.html"));
   const message = document.createElement("span");
   message.textContent = "Additional navigation is unavailable.";
   nav.append(message);

@@ -16,6 +16,11 @@ if (!$product) {
     exit('Product not found.');
 }
 pageHeader($product['name']);
+if ($product['id'] === 'sankaku-pro') {
+    require __DIR__ . '/customizer-view.php';
+    pageFooter();
+    return;
+}
 ?>
 <main class="detail-page"><div class="container detail-layout">
 <div class="product-art detail-art"><?php if ($product['image'] !== ''): ?><img class="product-photo" src="<?= e($product['image']) ?>" alt="<?= e($product['name']) ?>" /><?php endif; ?></div>
