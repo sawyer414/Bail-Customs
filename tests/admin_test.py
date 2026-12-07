@@ -182,7 +182,9 @@ def main():
             assert request(page_url)[0] == 404
             assert post("delete-product", id=item["id"])[0] == 200
             assert request(item["url"])[0] == 404
-            assert post("delete-product", id="carbon-honey")[0] == 200
+            assert post("delete-product", id="carbon-honey-thin")[0] == 200
+            assert post("delete-product", id="carbon-honey-medium")[0] == 200
+            assert post("delete-product", id="carbon-honey-thick")[0] == 200
             assert [p["id"] for p in json.loads(request("site-data.php")[1])["products"]] == ["sankaku-pro"]
             assert post("logout")[0] == 200
             status, body = request("admin.php")

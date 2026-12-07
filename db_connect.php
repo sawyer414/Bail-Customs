@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+function carbonHoneyVariants(): array
+{
+    $variants = [];
+    foreach (['Thin', 'Medium', 'Thick'] as $name) {
+        $variants[] = ['carbon-honey-' . strtolower($name), "Carbon Honey $name", 'PIVOT LUBRICANT', "$name-viscosity graphene pivot lubricant for smooth balisong action.", "images/CarbonHoney_$name.JPG", null];
+    }
+    return $variants;
+}
+
 function database(bool $seed = true): PDO
 {
     static $db;
@@ -36,8 +45,22 @@ function database(bool $seed = true): PDO
             $inserted = $connection->exec("INSERT IGNORE INTO site_meta (name) VALUES ('site-initialized')");
             if ($inserted === 1) {
                 $insert = $connection->prepare('INSERT INTO products (id, name, series, description, image, price_cents) VALUES (?, ?, ?, ?, ?, ?)');
-                $insert->execute(['sankaku-pro', 'Sankaku Pro', 'SANKAKU SERIES', 'A distinctive Bail Customs design. Contact us for current availability and details.', 'images/SankakuPro.PNG', null]);
-                $insert->execute(['carbon-honey', 'Carbon Honey', 'PIVOT LUBRICANT', 'Graphene pivot lubricant for smooth balisong action. Choose the viscosity that suits your setup.', 'images/CarbonHoney_Medium.JPG', null]);
+                $insert->execute(['sankaku-pro', 'Sankaku Pro', 'SANKAKU SERIES', 'A distinctive Bali Customs design. Contact us for current availability and details.', 'images/SankakuPro.PNG', null]);
+                foreach (carbonHoneyVariants() as $variant) {
+                    $insert->execute($variant);
+                }
+            }
+            // Split the former single Carbon Honey product into one product per viscosity.
+            if ($connection->exec("INSERT IGNORE INTO site_meta (name) VALUES ('carbon-honey-split')") === 1) {
+                $connection->exec("UPDATE products SET id = 'carbon-honey-medium', name = 'Carbon Honey Medium', description = 'Medium-viscosity graphene pivot lubricant for smooth balisong action.', image = 'images/CarbonHoney_Medium.JPG' WHERE id = 'carbon-honey'");
+                $has = $connection->prepare('SELECT COUNT(*) FROM products WHERE id = ?');
+                $has->execute(['carbon-honey-medium']);
+                if ((int) $has->fetchColumn() === 1) {
+                    $insert = $connection->prepare('INSERT IGNORE INTO products (id, name, series, description, image, price_cents) VALUES (?, ?, ?, ?, ?, ?)');
+                    foreach (carbonHoneyVariants() as $variant) {
+                        $insert->execute($variant);
+                    }
+                }
             }
             $connection->commit();
         } catch (Throwable $e) {
