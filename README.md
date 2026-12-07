@@ -28,7 +28,10 @@ the web server's PHP process, which take precedence over saved settings:
 In the Stripe dashboard add a webhook endpoint to
 `https://YOUR-SITE/stripe-webhook.php` listening for `payment_intent.succeeded`,
 `payment_intent.processing` and `payment_intent.payment_failed`. PHP needs the
-cURL extension. Orders appear in `/admin.php` after signing in.
+cURL extension. Orders appear in `/admin.php` after signing in. Orders with a shipping address
+have a **Create label** link that opens the payment in the Stripe Dashboard, where
+the Parcelcraft app (installed from the Stripe App Marketplace) buys and prints
+the shipping label.
 
 ## Database setup
 
