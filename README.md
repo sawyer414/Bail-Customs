@@ -59,6 +59,12 @@ input is visible in the terminal, so use a private terminal. Once signed in,
 an administrator can create additional accounts from the admin page.
 Passwords must be 12-72 bytes; only hashes are stored.
 
+To generate a compatible password hash manually, run `php hash-password.php`
+from a private terminal and enter a password at the prompt. Input is visible.
+The command prints the hash; it does not create or update an administrator.
+To change an existing password manually, update that administrator's
+`password_hash` column with the generated hash, not the plaintext password.
+
 Use HTTPS for the admin page: passwords and session cookies must not be sent
 over an unencrypted connection. Five failed login attempts block further
 attempts from the same server-observed IP address for 15 minutes. A reverse

@@ -19,6 +19,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main():
+    generated = subprocess.run(
+        ["php", "hash-password.php"], cwd=ROOT, input="example test password\n",
+        text=True, capture_output=True,
+    )
+    assert generated.returncode == 0 and generated.stdout.strip().startswith("$")
+    verified = subprocess.run(
+        ["php", "-r", 'exit(password_verify("example test password", trim(stream_get_contents(STDIN))) ? 0 : 1);'],
+        cwd=ROOT, input=generated.stdout, text=True, capture_output=True,
+    )
+    assert verified.returncode == 0
+    invalid = subprocess.run(
+        ["php", "hash-password.php"], cwd=ROOT, input="short\n",
+        text=True, capture_output=True,
+    )
+    assert invalid.returncode != 0 and not invalid.stdout
     test_db = os.environ.get("BAIL_TEST_DB_NAME")
     migration_db = os.environ.get("BAIL_TEST_MIGRATION_DB_NAME")
     if not test_db or not migration_db or test_db == migration_db:
@@ -130,6 +145,7 @@ def main():
                 return request("admin.php", {"csrf": token, "action": action, **fields})
 
             assert request("create-first-admin.php")[0] == 404
+            assert request("hash-password.php")[0] == 404
             assert "Sign in" in request("admin.php")[1]
             assert post("delete-product", id="sankaku-pro")[0] == 403
             assert post("login", username="first-admin", password="incorrect password")[0] == 401
