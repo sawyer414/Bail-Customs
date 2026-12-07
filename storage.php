@@ -10,8 +10,8 @@ function e(?string $value): string
 
 function productUrl(string $id): string
 {
-    if (in_array($id, ['sankaku-pro'], true)) {
-        return $id . '.html';
+    if ($id === 'sankaku-pro') {
+        return 'customize.php';
     }
     return 'product.php?id=' . rawurlencode($id);
 }

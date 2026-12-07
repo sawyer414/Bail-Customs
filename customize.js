@@ -3,9 +3,7 @@ const inputs = [...form.querySelectorAll("input[type=color]")];
 const defaults = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.value]));
 
 function apply(input) {
-  const group = document.getElementById(input.dataset.part);
-  const shapes = group.matches("g[fill]") ? [group] : group.querySelectorAll(input.dataset.target + "[fill]");
-  shapes.forEach((s) => s.setAttribute("fill", input.value));
+  document.getElementById(input.dataset.part).querySelectorAll("[fill]").forEach((s) => s.setAttribute("fill", input.value));
   updateContact();
 }
 
