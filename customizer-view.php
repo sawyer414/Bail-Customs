@@ -45,7 +45,6 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
       <div class="field"><span class="field-label">Carbon Honey</span>
         <div class="honey-picker" role="radiogroup">
           <input type="hidden" id="carbon-honey-type" name="carbon-honey" value="Medium">
-          <button type="button" class="honey-option selected" role="radio" aria-checked="true" data-value="Medium"><span class="honey-none">None</span></button>
           <?php foreach ($honeyImages as $label => $src): $on = $label === 'Medium'; ?>
           <button type="button" class="honey-option<?= $on ? ' selected' : '' ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" data-value="<?= $label ?>"><img src="<?= $src ?>" alt="<?= $label ?>" loading="lazy"><span><?= $label ?></span></button>
           <?php endforeach; ?>
