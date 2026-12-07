@@ -19,6 +19,6 @@ pageHeader($product['name']);
 ?>
 <main class="detail-page"><div class="container detail-layout">
 <div class="product-art detail-art"><?php if ($product['image'] !== ''): ?><img class="product-photo" src="<?= e($product['image']) ?>" alt="<?= e($product['name']) ?>" /><?php endif; ?></div>
-<div class="detail-copy"><p class="eyebrow"><?= e($product['series']) ?></p><h1><?= e($product['name']) ?></h1><p><?= nl2br(e($product['description'])) ?></p><p><?= e(priceText($product['price_cents'])) ?></p><a class="btn" href="contact.html">Contact about this product</a><a class="back-link" href="all-products.html">← Back to all products</a></div>
+<div class="detail-copy"><p class="eyebrow"><?= e($product['series']) ?></p><h1><?= e($product['name']) ?></h1><p><?= nl2br(e($product['description'])) ?></p><p><?= e(priceText($product['price_cents'])) ?></p><?php if ($product['price_cents'] !== null && (int) $product['price_cents'] >= 50): ?><a class="btn" href="checkout.php?id=<?= rawurlencode($product['id']) ?>">Buy now</a><?php else: ?><a class="btn" href="contact.html">Contact about this product</a><?php endif; ?><a class="back-link" href="all-products.html">← Back to all products</a></div>
 </div></main>
 <?php pageFooter(); ?>

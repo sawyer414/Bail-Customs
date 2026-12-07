@@ -11,6 +11,23 @@ first be uploaded to the site's `images/` folder, then entered as a path such as
 `images/example.jpg`. The original product pages retain their extra photos and
 sections. Existing core pages are not managed by the page editor.
 
+## Stripe payments
+
+Products with a price of at least $0.50 show a "Buy now" button that opens
+`checkout.php`, which embeds Stripe's Payment Element. Set these environment
+variables for the web server's PHP process (never in source code):
+
+| Variable | Value |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Secret API key (`sk_...`) |
+| `STRIPE_PUBLISHABLE_KEY` | Publishable key (`pk_...`) |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_...`) for the webhook |
+
+In the Stripe dashboard add a webhook endpoint to
+`https://YOUR-SITE/stripe-webhook.php` listening for `payment_intent.succeeded`,
+`payment_intent.processing` and `payment_intent.payment_failed`. PHP needs the
+cURL extension. Orders appear in `/admin.php` after signing in.
+
 ## Database setup
 
 Create an empty MySQL database and a dedicated MySQL user with permission to

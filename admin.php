@@ -182,6 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $products = $db->query('SELECT * FROM products ORDER BY sort_order')->fetchAll();
 $pages = $db->query('SELECT * FROM pages ORDER BY sort_order')->fetchAll();
+$orders = $db->query('SELECT * FROM orders ORDER BY id DESC LIMIT 100')->fetchAll();
 $notice = $_SESSION['notice'] ?? '';
 unset($_SESSION['notice']);
 $token = e($_SESSION['csrf']);
@@ -228,6 +229,11 @@ function deleteForm(string $action, string $id, string $token): void
 </section><section><h2>Content pages</h2><p>These pages appear in the site navigation.</p>
 <details><summary>Add page</summary><?php pageForm(['id' => '', 'title' => '', 'content' => ''], $token); ?></details>
 <?php foreach ($pages as $p): ?><details><summary><?= e($p['title']) ?></summary><?php pageForm($p, $token); deleteForm('delete-page', $p['id'], $token); ?></details><?php endforeach; ?>
+</section><section><h2>Orders</h2>
+<?php if (!$orders): ?><p>No orders yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Product</th><th>Amount</th><th>Status</th><th>Email</th><th>Ship to</th></tr></thead><tbody>
+<?php foreach ($orders as $o): $ship = $o['shipping'] ? json_decode($o['shipping'], true) : null; $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : ''; ?>
+<tr><td><?= e($o['created_at']) ?></td><td><?= e($o['product_name']) ?></td><td><?= e(priceText($o['amount_cents'])) ?></td><td><?= e($o['status']) ?></td><td><?= e($o['email']) ?></td><td><?= e($addr) ?></td></tr>
+<?php endforeach; ?></tbody></table><?php endif; ?>
 </section><section><h2>Administrators</h2>
 <details><summary>Add administrator</summary>
 <form method="post" class="admin-form">
