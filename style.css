@@ -42,6 +42,7 @@ header {
   gap: 2rem;
 }
 
+.header-cta { margin-left: auto; padding: 0.55rem 1rem; white-space: nowrap; }
 .logo-image-link { display: inline-flex; flex: 0 0 auto; align-items: center; }
 .logo-image { display: block; width: 48px; height: 48px; object-fit: contain; filter: invert(1); mix-blend-mode: screen; }
 nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1.5rem; }
@@ -199,6 +200,7 @@ footer > .container > a:last-child:hover { color: var(--accent-bright); }
 @media (max-width: 760px) {
   .header-inner { min-height: 64px; gap: 1rem; }
   .menu-toggle { display: flex; }
+  .header-cta { font-size: 0.78rem; padding: 0.5rem 0.75rem; }
   nav {
     display: none;
     position: absolute;
