@@ -61,7 +61,7 @@ async function loadSite() {
     if (product.id.startsWith("carbon-honey-")) {
       if (!honeyLinked) nav.append(link("Carbon Honey", "carbon-honey.html"));
       honeyLinked = true;
-    } else nav.append(link(product.name, product.url));
+    } else if (product.id !== "sankaku-pro") nav.append(link(product.name, product.url));
   });
   data.pages.forEach((page) => nav.append(link(page.title, `page.php?id=${encodeURIComponent(page.id)}`)));
   nav.append(link("Contact", "contact.html"));
