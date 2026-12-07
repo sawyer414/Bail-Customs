@@ -4,9 +4,9 @@ require_once __DIR__ . '/storage.php';
 
 function stripeSecret(): string
 {
-    $key = getenv('STRIPE_SECRET_KEY');
-    if (!is_string($key) || $key === '') {
-        throw new RuntimeException('Configure STRIPE_SECRET_KEY.');
+    $key = stripeSetting('STRIPE_SECRET_KEY');
+    if ($key === '') {
+        throw new RuntimeException('Configure the Stripe secret key in the admin page.');
     }
     return $key;
 }

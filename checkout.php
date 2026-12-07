@@ -2,8 +2,8 @@
 declare(strict_types=1);
 require __DIR__ . '/public-layout.php';
 
-$publishableKey = getenv('STRIPE_PUBLISHABLE_KEY');
 try {
+    $publishableKey = stripeSetting('STRIPE_PUBLISHABLE_KEY');
     $stmt = database()->prepare('SELECT id, name, price_cents FROM products WHERE id = ?');
     $stmt->execute([is_string($_GET['id'] ?? null) ? $_GET['id'] : '']);
     $product = $stmt->fetch();
@@ -16,7 +16,7 @@ if (!$product || $product['price_cents'] === null || (int) $product['price_cents
     http_response_code(404);
     exit('This product is not available for online purchase.');
 }
-if (!is_string($publishableKey) || $publishableKey === '') {
+if ($publishableKey === '') {
     http_response_code(500);
     exit('Online checkout is not configured.');
 }

@@ -103,6 +103,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 throw $e;
             }
+        } elseif ($action === 'save-stripe') {
+            $rules = ['STRIPE_SECRET_KEY' => '/^sk_[A-Za-z0-9_]{10,250}$/D', 'STRIPE_PUBLISHABLE_KEY' => '/^pk_[A-Za-z0-9_]{10,250}$/D', 'STRIPE_WEBHOOK_SECRET' => '/^whsec_[A-Za-z0-9_]{10,250}$/D'];
+            $save = $db->prepare('INSERT INTO settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)');
+            foreach ($rules as $name => $pattern) {
+                $value = $_POST[$name] ?? '';
+                if (!is_string($value) || ($value = trim($value)) === '') {
+                    continue;
+                }
+                if (!preg_match($pattern, $value)) {
+                    throw new InvalidArgumentException("Invalid value for $name.");
+                }
+                $save->execute([$name, $value]);
+            }
         } elseif (in_array($action, ['delete-product', 'delete-page'], true)) {
             $table = $action === 'delete-product' ? 'products' : 'pages';
             $stmt = $db->prepare("DELETE FROM $table WHERE id = ?");
@@ -229,6 +242,15 @@ function deleteForm(string $action, string $id, string $token): void
 </section><section><h2>Content pages</h2><p>These pages appear in the site navigation.</p>
 <details><summary>Add page</summary><?php pageForm(['id' => '', 'title' => '', 'content' => ''], $token); ?></details>
 <?php foreach ($pages as $p): ?><details><summary><?= e($p['title']) ?></summary><?php pageForm($p, $token); deleteForm('delete-page', $p['id'], $token); ?></details><?php endforeach; ?>
+</section><section><h2>Stripe payments</h2>
+<?php $stripeEnv = ['STRIPE_SECRET_KEY' => 'Secret key (sk_...)', 'STRIPE_PUBLISHABLE_KEY' => 'Publishable key (pk_...)', 'STRIPE_WEBHOOK_SECRET' => 'Webhook signing secret (whsec_...)']; ?>
+<p>Status: <?= stripeConfigured() ? 'configured. "Buy now" buttons show on products priced at $0.50 or more.' : 'not configured. Enter the secret and publishable keys to enable "Buy now" buttons.' ?></p>
+<p>Webhook endpoint to add in Stripe (events payment_intent.succeeded, payment_intent.processing, payment_intent.payment_failed): <code><?= e(((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'YOUR-SITE') . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/\\') . '/stripe-webhook.php') ?></code></p>
+<form method="post" class="admin-form" autocomplete="off">
+  <input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="save-stripe" />
+  <?php foreach ($stripeEnv as $name => $label): ?><label><?= e($label) ?> <input type="password" name="<?= e($name) ?>" maxlength="260" autocomplete="off" placeholder="<?= stripeSetting($name) !== '' ? 'Saved — leave blank to keep' : '' ?>" /></label><?php endforeach; ?>
+  <button class="btn" type="submit">Save Stripe settings</button>
+</form>
 </section><section><h2>Orders</h2>
 <?php if (!$orders): ?><p>No orders yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Product</th><th>Amount</th><th>Status</th><th>Email</th><th>Ship to</th></tr></thead><tbody>
 <?php foreach ($orders as $o): $ship = $o['shipping'] ? json_decode($o['shipping'], true) : null; $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : ''; ?>

@@ -28,6 +28,7 @@ function database(bool $seed = true): PDO
     $connection->exec("CREATE TABLE IF NOT EXISTS admins (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, username VARCHAR(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $connection->exec("CREATE TABLE IF NOT EXISTS admin_login_attempts (address CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, attempts INT NOT NULL, expires_at BIGINT NOT NULL) ENGINE=InnoDB");
     $connection->exec("CREATE TABLE IF NOT EXISTS orders (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, payment_intent_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE, product_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, product_name VARCHAR(120) NOT NULL, amount_cents INT NOT NULL, status VARCHAR(32) CHARACTER SET ascii NOT NULL DEFAULT 'pending', email VARCHAR(255) NULL, shipping TEXT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $connection->exec("CREATE TABLE IF NOT EXISTS settings (name VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, value TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $connection->exec("INSERT IGNORE INTO site_meta (name) VALUES ('admin-bootstrap')");
     if ($seed) {
         $connection->beginTransaction();
