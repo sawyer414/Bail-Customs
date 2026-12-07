@@ -13,7 +13,11 @@ function stripeSecret(): string
 
 function stripeRequest(string $method, string $path, array $params = []): array
 {
-    $ch = curl_init('https://api.stripe.com/v1/' . $path);
+    $url = 'https://api.stripe.com/v1/' . $path;
+    if ($method === 'GET' && $params) {
+        $url .= '?' . http_build_query($params);
+    }
+    $ch = curl_init($url);
     $options = [
         CURLOPT_CUSTOMREQUEST => $method,
         CURLOPT_RETURNTRANSFER => true,
@@ -37,6 +41,41 @@ function stripeRequest(string $method, string $path, array $params = []): array
         throw new RuntimeException('Stripe error (' . $status . '): ' . $body);
     }
     return $data;
+}
+
+function stripeAnalytics(int $days = 30): array
+{
+    $since = time() - $days * 86400;
+    $charges = [];
+    $params = ['limit' => 100, 'created' => ['gte' => $since]];
+    for ($page = 0; $page < 10; $page++) {
+        $res = stripeRequest('GET', 'charges', $params);
+        foreach ($res['data'] as $c) {
+            $charges[] = $c;
+        }
+        if (empty($res['has_more']) || !$res['data']) {
+            break;
+        }
+        $params['starting_after'] = end($res['data'])['id'];
+    }
+    $stats = ['days' => $days, 'gross' => 0, 'refunded' => 0, 'succeeded' => 0, 'failed' => 0, 'currency' => 'usd', 'recent' => array_slice($charges, 0, 10), 'daily' => [], 'truncated' => $page >= 10];
+    foreach ($charges as $c) {
+        if (($c['status'] ?? '') === 'succeeded') {
+            $stats['gross'] += (int) $c['amount'];
+            $stats['refunded'] += (int) ($c['amount_refunded'] ?? 0);
+            $stats['succeeded']++;
+            $stats['currency'] = $c['currency'] ?? 'usd';
+            $day = gmdate('Y-m-d', (int) $c['created']);
+            $stats['daily'][$day] = ($stats['daily'][$day] ?? 0) + (int) $c['amount'] - (int) ($c['amount_refunded'] ?? 0);
+        } elseif (($c['status'] ?? '') === 'failed') {
+            $stats['failed']++;
+        }
+    }
+    krsort($stats['daily']);
+    $stats['balance'] = stripeRequest('GET', 'balance');
+    $disputes = stripeRequest('GET', 'disputes', ['limit' => 100]);
+    $stats['open_disputes'] = count(array_filter($disputes['data'], static fn ($d) => in_array($d['status'] ?? '', ['needs_response', 'warning_needs_response', 'under_review'], true)));
+    return $stats;
 }
 
 function verifyStripeSignature(string $payload, string $header, string $secret, int $tolerance = 300): bool

@@ -251,6 +251,48 @@ function deleteForm(string $action, string $id, string $token): void
   <?php foreach ($stripeEnv as $name => $label): ?><label><?= e($label) ?> <input type="password" name="<?= e($name) ?>" maxlength="260" autocomplete="off" placeholder="<?= stripeSetting($name) !== '' ? 'Saved — leave blank to keep' : '' ?>" /></label><?php endforeach; ?>
   <button class="btn" type="submit">Save Stripe settings</button>
 </form>
+</section><section><h2>Stripe analytics</h2>
+<?php
+$analytics = null; $analyticsError = '';
+if (stripeConfigured()) {
+    $cached = $_SESSION['stripe_analytics'] ?? null;
+    if (is_array($cached) && $cached['at'] > time() - 300 && !isset($_GET['refresh'])) {
+        $analytics = $cached['data'];
+    } else {
+        try {
+            $analytics = stripeAnalytics(30);
+            $_SESSION['stripe_analytics'] = ['at' => time(), 'data' => $analytics];
+        } catch (Throwable $ex) {
+            error_log((string) $ex);
+            $analyticsError = 'Could not load Stripe data. Check the secret key (a restricted key needs read access to Charges, Balance and Disputes).';
+        }
+    }
+}
+$money = static fn ($cents) => '$' . number_format(((int) $cents) / 100, 2);
+$sum = static fn (array $rows) => array_sum(array_map(static fn ($r) => (int) $r['amount'], $rows));
+?>
+<?php if (!stripeConfigured()): ?><p>Configure Stripe above to see analytics.</p>
+<?php elseif ($analyticsError !== ''): ?><p class="admin-message" role="alert"><?= e($analyticsError) ?></p>
+<?php elseif ($analytics): ?>
+<p>Last <?= (int) $analytics['days'] ?> days (cached 5 minutes). <a class="text-link" href="admin.php?refresh=1">Refresh</a></p>
+<?php if ($analytics['truncated']): ?><p>Showing the most recent 1,000 charges only.</p><?php endif; ?>
+<table><tbody>
+<tr><th>Gross sales</th><td><?= e($money($analytics['gross'])) ?></td></tr>
+<tr><th>Refunded</th><td><?= e($money($analytics['refunded'])) ?></td></tr>
+<tr><th>Net sales</th><td><?= e($money($analytics['gross'] - $analytics['refunded'])) ?></td></tr>
+<tr><th>Successful / failed payments</th><td><?= (int) $analytics['succeeded'] ?> / <?= (int) $analytics['failed'] ?></td></tr>
+<tr><th>Average order</th><td><?= e($money($analytics['succeeded'] ? intdiv($analytics['gross'], $analytics['succeeded']) : 0)) ?></td></tr>
+<tr><th>Available balance</th><td><?= e($money($sum($analytics['balance']['available'] ?? []))) ?></td></tr>
+<tr><th>Pending balance</th><td><?= e($money($sum($analytics['balance']['pending'] ?? []))) ?></td></tr>
+<tr><th>Open disputes</th><td><?= (int) $analytics['open_disputes'] ?></td></tr>
+</tbody></table>
+<h3>Net sales by day</h3>
+<?php if (!$analytics['daily']): ?><p>No sales in this period.</p><?php else: ?><table><thead><tr><th>Day (UTC)</th><th>Net</th></tr></thead><tbody>
+<?php foreach ($analytics['daily'] as $day => $net): ?><tr><td><?= e($day) ?></td><td><?= e($money($net)) ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
+<h3>Recent payments</h3>
+<?php if (!$analytics['recent']): ?><p>No payments yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>Email</th></tr></thead><tbody>
+<?php foreach ($analytics['recent'] as $c): ?><tr><td><?= e(gmdate('Y-m-d H:i', (int) $c['created'])) ?></td><td><?= e($money($c['amount'])) ?></td><td><?= e((string) $c['status']) ?><?= !empty($c['refunded']) ? ' (refunded)' : '' ?></td><td><?= e((string) ($c['billing_details']['email'] ?? $c['receipt_email'] ?? '')) ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
+<?php endif; ?>
 </section><section><h2>Orders</h2>
 <?php if (!$orders): ?><p>No orders yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Product</th><th>Amount</th><th>Status</th><th>Email</th><th>Ship to</th></tr></thead><tbody>
 <?php foreach ($orders as $o): $ship = $o['shipping'] ? json_decode($o['shipping'], true) : null; $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : ''; ?>
