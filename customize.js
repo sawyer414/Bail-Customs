@@ -1,5 +1,5 @@
 const form = document.querySelector("#customizer-form");
-const inputs = [...form.querySelectorAll("input[type=color]")];
+const inputs = [...form.querySelectorAll("select[data-part]")];
 const defaults = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.value]));
 
 function apply(input) {
