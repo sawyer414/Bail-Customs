@@ -10,7 +10,7 @@ function pageHeader(string $title): void
 <body><header><div class="container header-inner">
 <a href="index.html" class="logo-image-link"><img class="logo-image" src="images/MiniLogo.JPG" alt="Bail Customs" /></a>
 <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
-<nav id="site-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="all-products.html">All Products</a><a href="customize.html">Customize</a><a href="contact.html">Contact</a></nav>
+<nav id="site-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="all-products.html">All Products</a><a href="customize.php">Customize</a><a href="contact.html">Contact</a></nav>
 </div></header><?php
 }
 

@@ -53,7 +53,7 @@ async function loadSite() {
   nav.replaceChildren(link("Home", "index.html"), link("All Products", "all-products.html"));
   data.products.forEach((product) => nav.append(link(product.name, product.url)));
   data.pages.forEach((page) => nav.append(link(page.title, `page.php?id=${encodeURIComponent(page.id)}`)));
-  nav.append(link("Customize", "customize.html"), link("Contact", "contact.html"));
+  nav.append(link("Customize", "customize.php"), link("Contact", "contact.html"));
   const current = new URL(location.href);
   nav.querySelectorAll("a").forEach((a) => {
     const target = new URL(a.href);
@@ -97,7 +97,7 @@ loadSite().catch((error) => {
   const status = document.querySelector("#product-status");
   if (status) status.textContent = "This product is temporarily unavailable.";
   const nav = document.querySelector("#site-nav");
-  nav.replaceChildren(link("Home", "index.html"), link("All Products", "all-products.html"), link("Customize", "customize.html"), link("Contact", "contact.html"));
+  nav.replaceChildren(link("Home", "index.html"), link("All Products", "all-products.html"), link("Customize", "customize.php"), link("Contact", "contact.html"));
   const message = document.createElement("span");
   message.textContent = "Additional navigation is unavailable.";
   nav.append(message);
