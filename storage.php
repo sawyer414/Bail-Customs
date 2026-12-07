@@ -11,7 +11,7 @@ function e(?string $value): string
 function productUrl(string $id): string
 {
     if ($id === 'sankaku-pro') {
-        return 'customize.php';
+        return 'product.php?id=sankaku-pro';
     }
     return 'product.php?id=' . rawurlencode($id);
 }

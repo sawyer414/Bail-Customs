@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/public-layout.php';
-pageHeader('Sankaku Pro');
+// Included by product.php for the sankaku-pro product; expects $product.
 $palette = ['#000000' => 'Black', '#A6A6A6' => 'Gray', '#FFFFFF' => 'White', '#77FF58' => 'Green', '#00E5F0' => 'Cyan', '#008BE0' => 'Blue', '#8000D5' => 'Purple', '#E000FF' => 'Magenta', '#EE95EE' => 'Pink', '#FF0000' => 'Red', '#FF8C00' => 'Orange'];
 $defaults = ['part-blade-body' => '#A6A6A6', 'part-blade-edge' => '#FFFFFF', 'part-safe-scale' => '#000000', 'part-safe-body' => '#000000', 'part-safe-spacer' => '#FF8C00', 'part-bite-scale' => '#000000', 'part-bite-body' => '#000000', 'part-bite-spacer' => '#FF8C00'];
 $colorSelect = function (string $part) use ($palette, $defaults): void {
@@ -30,9 +29,11 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
       </svg>
     </div>
     <form class="customizer-controls" id="customizer-form">
-      <p class="eyebrow">SANKAKU SERIES · CUSTOMIZE</p>
-      <h1>Sankaku Pro</h1>
-      <p>A distinctive Bali Customs design. Choose your colors below, then contact us for current availability and details.</p>
+      <p class="eyebrow"><?= e($product['series']) ?></p>
+      <h1><?= e($product['name']) ?></h1>
+      <p><?= nl2br(e($product['description'])) ?></p>
+      <p><?= e(priceText($product['price_cents'])) ?></p>
+      <?php if ($product['price_cents'] !== null && (int) $product['price_cents'] >= 50): ?><div><a class="btn" href="checkout.php?id=<?= rawurlencode($product['id']) ?>">Buy now</a></div><?php endif; ?>
       <div class="field"><span class="field-label">Blade body</span> <?php $colorSelect('part-blade-body'); ?></div>
       <div class="field"><span class="field-label">Blade edge</span> <?php $colorSelect('part-blade-edge'); ?></div>
       <div class="field"><span class="field-label">Safe handle scale</span> <?php $colorSelect('part-safe-scale'); ?></div>
@@ -58,4 +59,3 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
   </div>
 </main>
 <script src="customize.js" defer></script>
-<?php pageFooter(); ?>
