@@ -45,7 +45,9 @@ function database(bool $seed = true): PDO
             $inserted = $connection->exec("INSERT IGNORE INTO site_meta (name) VALUES ('site-initialized')");
             if ($inserted === 1) {
                 $insert = $connection->prepare('INSERT INTO products (id, name, series, description, image, price_cents) VALUES (?, ?, ?, ?, ?, ?)');
-                $insert->execute(['sankaku-pro', 'Sankaku Pro', 'SANKAKU SERIES', 'A distinctive NYBaliCustoms design. Contact us for current availability and details.', 'images/SankakuPro.PNG', null]);
+                $insert->execute(['sankaku-pro', 'Sankaku Pro', 'SANKAKU SERIES', 'Drawing on extensive feedback from the original Sankaku, the Sankaku Pro represents a refined evolution with both thoughtful refinements and substantial improvements. Maintaining the familiar 2.4oz weight, we\'ve strategically redistributed mass lower in the design for better balance. More refined handle geometry and optimized handle gaps create a more responsive, comfortable experience, all while preserving the full customization capabilities that define NYBaliCustoms.
+
+We\'re very confident in the durability of our trainer, but in case one does break we offer a free one time replacement. Cover shipping to send it back to us and back to you and we\'ll disassemble, fix, clean, and retune your trainer. This does not apply to any warped knives as we state not to let the knife be in temperatures above 120F. If any knives arrive damaged or warped send us a picture and we\'ll send you a new one free of charge, no questions asked.', 'images/SankakuPro.PNG', null]);
                 foreach (carbonHoneyVariants() as $variant) {
                     $insert->execute($variant);
                 }
@@ -61,6 +63,12 @@ function database(bool $seed = true): PDO
                         $insert->execute($variant);
                     }
                 }
+            }
+            if ($connection->exec("INSERT IGNORE INTO site_meta (name) VALUES ('sankaku-pro-description')") === 1) {
+                $update = $connection->prepare('UPDATE products SET description = ? WHERE id = ? AND description = ?');
+                $update->execute(['Drawing on extensive feedback from the original Sankaku, the Sankaku Pro represents a refined evolution with both thoughtful refinements and substantial improvements. Maintaining the familiar 2.4oz weight, we\'ve strategically redistributed mass lower in the design for better balance. More refined handle geometry and optimized handle gaps create a more responsive, comfortable experience, all while preserving the full customization capabilities that define NYBaliCustoms.
+
+We\'re very confident in the durability of our trainer, but in case one does break we offer a free one time replacement. Cover shipping to send it back to us and back to you and we\'ll disassemble, fix, clean, and retune your trainer. This does not apply to any warped knives as we state not to let the knife be in temperatures above 120F. If any knives arrive damaged or warped send us a picture and we\'ll send you a new one free of charge, no questions asked.', 'sankaku-pro', 'A distinctive NYBaliCustoms design. Contact us for current availability and details.']);
             }
             $connection->commit();
         } catch (Throwable $e) {
