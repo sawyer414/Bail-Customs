@@ -116,6 +116,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $save->execute([$name, $value]);
             }
+        } elseif ($action === 'delete-order') {
+            $orderId = $_POST['id'] ?? '';
+            if (!ctype_digit($orderId)) {
+                throw new InvalidArgumentException('Invalid request.');
+            }
+            $db->prepare('DELETE FROM orders WHERE id = ?')->execute([(int) $orderId]);
         } elseif (in_array($action, ['delete-product', 'delete-page'], true)) {
             $table = $action === 'delete-product' ? 'products' : 'pages';
             $stmt = $db->prepare("DELETE FROM $table WHERE id = ?");
@@ -294,9 +300,9 @@ $sum = static fn (array $rows) => array_sum(array_map(static fn ($r) => (int) $r
 <?php foreach ($analytics['recent'] as $c): ?><tr><td><?= e(gmdate('Y-m-d H:i', (int) $c['created'])) ?></td><td><?= e($money($c['amount'])) ?></td><td><?= e((string) $c['status']) ?><?= !empty($c['refunded']) ? ' (refunded)' : '' ?></td><td><?= e((string) ($c['billing_details']['email'] ?? $c['receipt_email'] ?? '')) ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
 <?php endif; ?>
 </section><section><h2>Orders</h2>
-<?php if (!$orders): ?><p>No orders yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Product</th><th>Amount</th><th>Status</th><th>Email</th><th>Ship to</th><th>Label</th></tr></thead><tbody>
+<?php if (!$orders): ?><p>No orders yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Product</th><th>Amount</th><th>Status</th><th>Email</th><th>Ship to</th><th>Label</th><th></th></tr></thead><tbody>
 <?php foreach ($orders as $o): $ship = $o['shipping'] ? json_decode($o['shipping'], true) : null; $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : ''; ?>
-<tr><td><?= e($o['created_at']) ?></td><td><?= e($o['product_name']) ?></td><td><?= e(priceText($o['amount_cents'])) ?></td><td><?= e($o['status']) ?></td><td><?= e($o['email']) ?></td><td><?= e($addr) ?></td><td><?php if ($addr !== ''): ?><a href="https://dashboard.stripe.com/<?= strncmp(stripeSecret(), 'sk_test_', 8) === 0 ? 'test/' : '' ?>payments/<?= e(rawurlencode($o['payment_intent_id'])) ?>" target="parcelcraft" onclick="window.open(this.href,'parcelcraft','popup,width=1200,height=850');return false;" rel="noopener noreferrer">Create label</a><?php endif; ?></td></tr>
+<tr><td><?= e($o['created_at']) ?></td><td><?= e($o['product_name']) ?></td><td><?= e(priceText($o['amount_cents'])) ?></td><td><?= e($o['status']) ?></td><td><?= e($o['email']) ?></td><td><?= e($addr) ?></td><td><?php if ($addr !== ''): ?><a href="https://dashboard.stripe.com/<?= strncmp(stripeSecret(), 'sk_test_', 8) === 0 ? 'test/' : '' ?>payments/<?= e(rawurlencode($o['payment_intent_id'])) ?>" target="parcelcraft" onclick="window.open(this.href,'parcelcraft','popup,width=1200,height=850');return false;" rel="noopener noreferrer">Create label</a><?php endif; ?></td><td><?php deleteForm('delete-order', (string) $o['id'], $token); ?></td></tr>
 <?php endforeach; ?></tbody></table><?php endif; ?>
 </section><section><h2>Administrators</h2>
 <details><summary>Add administrator</summary>
