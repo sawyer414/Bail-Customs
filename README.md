@@ -115,7 +115,7 @@ configured or the lookup fails, flat rates from `shipping.php` are used. Enter t
 or set them as environment variables, which take precedence:
 `EASYPOST_API_KEY`, `SHIP_FROM_STREET1`, `SHIP_FROM_CITY`, `SHIP_FROM_STATE`, `SHIP_FROM_ZIP`,
 `SHIP_FROM_COUNTRY` (default `US`), and optional parcel defaults `SHIP_PARCEL_LENGTH_IN`,
-`SHIP_PARCEL_WIDTH_IN`, `SHIP_PARCEL_HEIGHT_IN`, `SHIP_PARCEL_WEIGHT_OZ` (default 10×8×4 in, 16 oz).
+`SHIP_PARCEL_WIDTH_IN`, `SHIP_PARCEL_HEIGHT_IN`, `SHIP_PARCEL_WEIGHT_OZ` (default flat padded envelope, 12×9×1 in, 8 oz).
 
 ### Parcelcraft setup (labels)
 

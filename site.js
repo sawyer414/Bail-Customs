@@ -39,7 +39,7 @@ function renderProduct(product, featured) {
   price.className = "product-description";
   price.textContent = product.price_text;
   copy.append(series, title, price);
-  if (!featured) {
+  if (!featured && product.id !== "sankaku-pro") {
     const description = document.createElement("p");
     description.className = "product-description";
     description.textContent = product.description;
