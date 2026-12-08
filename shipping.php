@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/storage.php';
+
 // Flat shipping rates in cents, by destination country (ISO 3166-1 alpha-2).
 const SHIPPING_DOMESTIC_COUNTRY = 'US';
 const SHIPPING_DOMESTIC_CENTS = 800;
@@ -13,13 +15,13 @@ function shippingCents(string $country): int
 
 function easypostConfigured(): bool
 {
-    return getenv('EASYPOST_API_KEY') !== false && getenv('EASYPOST_API_KEY') !== '' && getenv('SHIP_FROM_ZIP') !== false && getenv('SHIP_FROM_ZIP') !== '';
+    return stripeSetting('EASYPOST_API_KEY') !== '' && stripeSetting('SHIP_FROM_ZIP') !== '';
 }
 
 // Cheapest live USD carrier rate in cents from EasyPost; null if unavailable.
 function easypostRateCents(array $to): ?int
 {
-    $env = static fn(string $name, string $default = ''): string => getenv($name) === false || getenv($name) === '' ? $default : (string) getenv($name);
+    $env = static fn(string $name, string $default = ''): string => stripeSetting($name) === '' ? $default : stripeSetting($name);
     $payload = ['shipment' => [
         'to_address' => [
             'street1' => $to['line1'] ?? '', 'street2' => $to['line2'] ?? '', 'city' => $to['city'] ?? '',

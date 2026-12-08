@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/auth.php';
+require_once __DIR__ . '/shipping.php';
 
 header('Cache-Control: no-store');
 ini_set('session.use_strict_mode', '1');
@@ -105,6 +106,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'save-stripe') {
             $rules = ['STRIPE_SECRET_KEY' => '/^sk_[A-Za-z0-9_]{10,250}$/D', 'STRIPE_PUBLISHABLE_KEY' => '/^pk_[A-Za-z0-9_]{10,250}$/D', 'STRIPE_WEBHOOK_SECRET' => '/^whsec_[A-Za-z0-9_]{10,250}$/D'];
+            $save = $db->prepare('INSERT INTO settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)');
+            foreach ($rules as $name => $pattern) {
+                $value = $_POST[$name] ?? '';
+                if (!is_string($value) || ($value = trim($value)) === '') {
+                    continue;
+                }
+                if (!preg_match($pattern, $value)) {
+                    throw new InvalidArgumentException("Invalid value for $name.");
+                }
+                $save->execute([$name, $value]);
+            }
+        } elseif ($action === 'save-shipping') {
+            $rules = ['EASYPOST_API_KEY' => '/^[A-Za-z0-9_]{10,250}$/D', 'SHIP_FROM_STREET1' => '/^.{1,120}$/Du', 'SHIP_FROM_CITY' => '/^.{1,120}$/Du',
+                'SHIP_FROM_STATE' => '/^[A-Za-z .-]{2,40}$/D', 'SHIP_FROM_ZIP' => '/^[A-Za-z0-9 -]{3,12}$/D', 'SHIP_FROM_COUNTRY' => '/^[A-Za-z]{2}$/D',
+                'SHIP_PARCEL_LENGTH_IN' => '/^\d{1,3}(\.\d{1,2})?$/D', 'SHIP_PARCEL_WIDTH_IN' => '/^\d{1,3}(\.\d{1,2})?$/D',
+                'SHIP_PARCEL_HEIGHT_IN' => '/^\d{1,3}(\.\d{1,2})?$/D', 'SHIP_PARCEL_WEIGHT_OZ' => '/^\d{1,4}(\.\d{1,2})?$/D'];
             $save = $db->prepare('INSERT INTO settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)');
             foreach ($rules as $name => $pattern) {
                 $value = $_POST[$name] ?? '';
@@ -256,6 +273,14 @@ function deleteForm(string $action, string $id, string $token): void
   <input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="save-stripe" />
   <?php foreach ($stripeEnv as $name => $label): ?><label><?= e($label) ?> <input type="password" name="<?= e($name) ?>" maxlength="260" autocomplete="off" placeholder="<?= stripeSetting($name) !== '' ? 'Saved — leave blank to keep' : '' ?>" /></label><?php endforeach; ?>
   <button class="btn" type="submit">Save Stripe settings</button>
+</form>
+</section><section><h2>Shipping rates (EasyPost)</h2>
+<?php $shipEnv = ['EASYPOST_API_KEY' => ['EasyPost API key', true], 'SHIP_FROM_STREET1' => ['Ship-from street', false], 'SHIP_FROM_CITY' => ['Ship-from city', false], 'SHIP_FROM_STATE' => ['Ship-from state', false], 'SHIP_FROM_ZIP' => ['Ship-from ZIP', false], 'SHIP_FROM_COUNTRY' => ['Ship-from country (default US)', false], 'SHIP_PARCEL_LENGTH_IN' => ['Parcel length, in (default 10)', false], 'SHIP_PARCEL_WIDTH_IN' => ['Parcel width, in (default 8)', false], 'SHIP_PARCEL_HEIGHT_IN' => ['Parcel height, in (default 4)', false], 'SHIP_PARCEL_WEIGHT_OZ' => ['Parcel weight, oz (default 16)', false]]; ?>
+<p>Status: <?= easypostConfigured() ? 'live rates enabled.' : 'not configured. Checkout uses flat shipping rates until the API key and ship-from ZIP are saved.' ?> Saved values are never shown; leave a field blank to keep it.</p>
+<form method="post" class="admin-form" autocomplete="off">
+  <input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="save-shipping" />
+  <?php foreach ($shipEnv as $name => [$label, $secret]): ?><label><?= e($label) ?> <input type="<?= $secret ? 'password' : 'text' ?>" name="<?= e($name) ?>" maxlength="260" autocomplete="off" placeholder="<?= stripeSetting($name) !== '' ? 'Saved — leave blank to keep' : '' ?>" /></label><?php endforeach; ?>
+  <button class="btn" type="submit">Save shipping settings</button>
 </form>
 </section><section><h2>Stripe analytics</h2>
 <?php

@@ -110,7 +110,9 @@ dedicated, empty test databases. The tests populate both databases.
 ## Live shipping rates (EasyPost)
 
 Shipping is quoted from the cheapest USD EasyPost rate for the customer's address. If it isn't
-configured or the lookup fails, flat rates from `shipping.php` are used. Environment variables:
+configured or the lookup fails, flat rates from `shipping.php` are used. Enter these values in the
+"Shipping rates (EasyPost)" section of `/admin.php` (stored in the database and never displayed back),
+or set them as environment variables, which take precedence:
 `EASYPOST_API_KEY`, `SHIP_FROM_STREET1`, `SHIP_FROM_CITY`, `SHIP_FROM_STATE`, `SHIP_FROM_ZIP`,
 `SHIP_FROM_COUNTRY` (default `US`), and optional parcel defaults `SHIP_PARCEL_LENGTH_IN`,
 `SHIP_PARCEL_WIDTH_IN`, `SHIP_PARCEL_HEIGHT_IN`, `SHIP_PARCEL_WEIGHT_OZ` (default 10×8×4 in, 16 oz).
