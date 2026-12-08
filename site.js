@@ -9,7 +9,12 @@ function renderProduct(product, featured) {
   const card = document.createElement("article");
   card.className = "product-card";
   if (featured && product.id.startsWith("carbon-honey-")) {
-    product = { ...product, url: "carbon-honey.html" };
+    product = {
+      ...product,
+      name: "Carbon Honey",
+      description: "Graphene pivot lubricant for smooth balisong action, in thin, medium and thick viscosities.",
+      url: "carbon-honey.html",
+    };
   }
   const art = link("", product.url);
   art.className = "product-art";
