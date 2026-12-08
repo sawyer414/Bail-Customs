@@ -15,7 +15,7 @@ function updateContact() {
   const lines = inputs.map((i) => `${i.closest(".field").firstElementChild.textContent.trim()}: ${i.dataset.name}`);
   lines.push(`Carbon Honey: ${honey.value}`);
   const body = encodeURIComponent(`I'd like a custom butterfly knife.\n${lines.join("\n")}`);
-  document.querySelector("#customizer-contact").href = `mailto:hello@balicustoms.example?subject=${encodeURIComponent("Custom build request")}&body=${body}`;
+  document.querySelector("#customizer-contact").href = `mailto:hello@nybalicustoms.example?subject=${encodeURIComponent("Custom build request")}&body=${body}`;
 }
 
 function choose(group, value, input) {
