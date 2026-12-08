@@ -3,8 +3,40 @@ const inputs = [...form.querySelectorAll("input[data-part]")];
 const defaults = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.value]));
 const defaultNames = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.dataset.name]));
 
+const template = document.getElementById("knife-preview");
+const stage = document.getElementById("knife-stage");
+const rig = document.createElement("div");
+rig.className = "knife-rig";
+const SLICES = 9, SPACING = 3;
+for (let n = 0; n < SLICES; n++) {
+  const slice = template.cloneNode(true);
+  slice.removeAttribute("id");
+  slice.removeAttribute("hidden");
+  slice.setAttribute("aria-hidden", "true");
+  slice.classList.add("knife-slice");
+  const z = (n - (SLICES - 1) / 2) * SPACING;
+  slice.style.transform = `translateZ(${z}px)`;
+  const edge = n === 0 || n === SLICES - 1;
+  slice.style.filter = edge ? "none" : "brightness(.6)";
+  rig.append(slice);
+}
+stage.append(rig);
+
+let rotX = -15, rotY = -30, drag = null;
+const render = () => { rig.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`; };
+stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  rotY += (e.clientX - drag.x) * 0.5;
+  rotX = Math.max(-90, Math.min(90, rotX - (e.clientY - drag.y) * 0.5));
+  drag = { x: e.clientX, y: e.clientY };
+  render();
+});
+["pointerup", "pointercancel"].forEach((t) => stage.addEventListener(t, () => { drag = null; }));
+render();
+
 function apply(input) {
-  document.getElementById(input.dataset.part).querySelectorAll("[fill]").forEach((s) => s.setAttribute("fill", input.value));
+  rig.querySelectorAll(`[data-g="${input.dataset.part}"] [fill]`).forEach((s) => s.setAttribute("fill", input.value));
   updateContact();
 }
 

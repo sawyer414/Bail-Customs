@@ -32,8 +32,8 @@ function easypostRateCents(array $to): ?int
             'zip' => $env('SHIP_FROM_ZIP'), 'country' => $env('SHIP_FROM_COUNTRY', 'US'),
         ],
         'parcel' => [
-            'length' => (float) $env('SHIP_PARCEL_LENGTH_IN', '10'), 'width' => (float) $env('SHIP_PARCEL_WIDTH_IN', '8'),
-            'height' => (float) $env('SHIP_PARCEL_HEIGHT_IN', '4'), 'weight' => (float) $env('SHIP_PARCEL_WEIGHT_OZ', '16'),
+            'length' => (float) $env('SHIP_PARCEL_LENGTH_IN', '12'), 'width' => (float) $env('SHIP_PARCEL_WIDTH_IN', '9'),
+            'height' => (float) $env('SHIP_PARCEL_HEIGHT_IN', '1'), 'weight' => (float) $env('SHIP_PARCEL_WEIGHT_OZ', '8'),
         ],
     ]];
     $ch = curl_init('https://api.easypost.com/v2/shipments');
