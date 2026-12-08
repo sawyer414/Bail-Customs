@@ -8,6 +8,9 @@ function link(text, href) {
 function renderProduct(product, featured) {
   const card = document.createElement("article");
   card.className = "product-card";
+  if (featured && product.id.startsWith("carbon-honey-")) {
+    product = { ...product, url: "carbon-honey.html" };
+  }
   const art = link("", product.url);
   art.className = "product-art";
   art.setAttribute("aria-label", `View ${product.name}`);
@@ -40,7 +43,7 @@ function renderProduct(product, featured) {
   const arrow = link("↗", product.url);
   arrow.className = "arrow-link";
   arrow.setAttribute("aria-label", `View ${product.name}`);
-  if (product.checkout_url) {
+  if (product.checkout_url && !featured) {
     const buy = link("Buy now", product.checkout_url);
     buy.className = "btn";
     copy.append(buy);
