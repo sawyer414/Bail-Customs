@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (!$admin) {
     $token = e($_SESSION['csrf']);
     ?>
-    <!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin sign in | Bali Customs</title><link rel="stylesheet" href="style.css" /></head>
+    <!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin sign in | NYBaliCustoms</title><link rel="stylesheet" href="style.css" /></head>
     <body><main class="container admin-main">
     <h1>Administrator sign in</h1>
     <?php if ($error !== ''): ?><p class="admin-message" role="alert"><?= e($error) ?></p><?php endif; ?>
@@ -236,7 +236,7 @@ function deleteForm(string $action, string $id, string $token): void
     ?><form method="post" onsubmit="return confirm('Remove this item? This cannot be undone.');"><input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="<?= e($action) ?>" /><input type="hidden" name="id" value="<?= e($id) ?>" /><button class="admin-delete" type="submit">Remove</button></form><?php
 }
 ?>
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin | Bali Customs</title><link rel="stylesheet" href="style.css" /></head>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin | NYBaliCustoms</title><link rel="stylesheet" href="style.css" /></head>
 <body><main class="container admin-main">
 <h1>Site administration</h1><p>Signed in as <?= e($admin['name']) ?>. <a class="text-link" href="index.html">View site</a></p>
 <form method="post"><input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="logout" /><button class="admin-delete" type="submit">Sign out</button></form>

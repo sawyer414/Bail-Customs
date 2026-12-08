@@ -45,7 +45,7 @@ function database(bool $seed = true): PDO
             $inserted = $connection->exec("INSERT IGNORE INTO site_meta (name) VALUES ('site-initialized')");
             if ($inserted === 1) {
                 $insert = $connection->prepare('INSERT INTO products (id, name, series, description, image, price_cents) VALUES (?, ?, ?, ?, ?, ?)');
-                $insert->execute(['sankaku-pro', 'Sankaku Pro', 'SANKAKU SERIES', 'A distinctive Bali Customs design. Contact us for current availability and details.', 'images/SankakuPro.PNG', null]);
+                $insert->execute(['sankaku-pro', 'Sankaku Pro', 'SANKAKU SERIES', 'A distinctive NYBaliCustoms design. Contact us for current availability and details.', 'images/SankakuPro.PNG', null]);
                 foreach (carbonHoneyVariants() as $variant) {
                     $insert->execute($variant);
                 }
