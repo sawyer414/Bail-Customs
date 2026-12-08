@@ -27,11 +27,11 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
         <g id="part-bite-body"><path d="M250 114 L585 118 L585 106 L250 104 Z" fill="#000000" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
         <g id="part-bite-spacer"><rect x="390" y="104" width="14" height="14" fill="#FF8C00" stroke="#000" stroke-opacity=".5" stroke-width="2"/><rect x="500" y="104" width="14" height="14" fill="#FF8C00" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
       </svg>
+      <p class="customizer-description"><?= nl2br(e($product['description'])) ?></p>
     </div>
     <form class="customizer-controls" id="customizer-form">
       <p class="eyebrow"><?= e($product['series']) ?></p>
       <h1><?= e($product['name']) ?></h1>
-      <p><?= nl2br(e($product['description'])) ?></p>
       <p><?= e(priceText($product['price_cents'])) ?></p>
       <?php if ($product['price_cents'] !== null && (int) $product['price_cents'] >= 50): ?><div><a class="btn" href="checkout.php?id=<?= rawurlencode($product['id']) ?>">Buy now</a></div><?php endif; ?>
       <div class="field"><span class="field-label">Blade body</span> <?php $colorSelect('part-blade-body'); ?></div>
