@@ -46,14 +46,54 @@ function isLogoRing({ v, color }) {
   return color === 0x4e73 && Math.abs((v[2] + v[5] + v[8]) / 3 - 4.65) < 0.01 && Math.max(v[2], v[5], v[8]) - Math.min(v[2], v[5], v[8]) < 0.001 && cx > 10 && cx < 20.6 && cy > -17 && cy < -6.8;
 }
 
-// Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the whole middle (Z ~3.6-10) joining the halves, walls included, so body colour only sits on the sides of it.
-// Only flat faces count as scale; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
+// The STL merges the spacer with the handle. Split faces at the central band
+// so the exposed inner faces at Z 3.65 and 9.85 remain body-coloured.
+const SPACER_MIN_Z = 5.25, SPACER_MAX_Z = 8.25;
+
 function handleLayer(v) {
-  const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
-  if (zMin > 3.6 && zMax < 10) return isRimFace(v) ? "body" : "spacer";
   if (isRimFace(v)) return "body";
   const z = (v[2] + v[5] + v[8]) / 3;
   return z <= 0.3 || z >= 13.3 ? "scale" : "body";
+}
+
+function clipAtZ(vertices, z, keepAbove) {
+  const result = [];
+  for (let i = 0; i < vertices.length; i++) {
+    const a = vertices[i], b = vertices[(i + 1) % vertices.length];
+    const aInside = keepAbove ? a[2] >= z : a[2] <= z;
+    const bInside = keepAbove ? b[2] >= z : b[2] <= z;
+    if (aInside) result.push(a);
+    if (aInside !== bInside) {
+      const t = (z - a[2]) / (b[2] - a[2]);
+      result.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), z]);
+    }
+  }
+  return result;
+}
+
+function appendPolygon(list, vertices) {
+  for (let i = 1; i + 1 < vertices.length; i++) {
+    const [a, b, c] = [vertices[0], vertices[i], vertices[i + 1]];
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-10) {
+      list.push(...a, ...b, ...c);
+    }
+  }
+}
+
+function appendHandleFace(lists, handle, v) {
+  const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
+  const body = lists[`${handle}-${handleLayer(v)}`];
+  if (zMax <= SPACER_MIN_Z || zMin >= SPACER_MAX_Z) {
+    body.push(...v);
+    return;
+  }
+  const vertices = [v.slice(0, 3), v.slice(3, 6), v.slice(6, 9)];
+  appendPolygon(body, clipAtZ(vertices, SPACER_MIN_Z, false));
+  appendPolygon(body, clipAtZ(vertices, SPACER_MAX_Z, true));
+  const middle = clipAtZ(clipAtZ(vertices, SPACER_MIN_Z, true), SPACER_MAX_Z, false);
+  appendPolygon(lists[`${handle}-spacer`], middle);
 }
 
 function buildGeometries(buffer) {
@@ -90,7 +130,7 @@ function buildGeometries(buffer) {
     const cy = (c.minY + c.maxY) / 2;
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
-    else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "bite" : "safe"}-${handleLayer(t.v)}`].push(...t.v);
+    else if (c.n > 10000 && cy > 0) appendHandleFace(lists, c.minX < 12 ? "bite" : "safe", t.v);
     else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || (isLogoFan(t) && !isLogoLetter(t)) || isLogoRing(t)) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
