@@ -12,8 +12,9 @@ for (const p of PARTS) {
 }
 
 const PIN_GOLD = "pin-gold", PIN_BLACK = "pin-black";
-materials[PIN_GOLD] = new THREE.MeshStandardMaterial({ color: "#000000", metalness: 0.35, roughness: 0.45 });
-materials[PIN_BLACK] = new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.8, roughness: 0.3 });
+const goldPin = () => new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.8, roughness: 0.3 });
+materials[PIN_GOLD] = goldPin();
+materials[PIN_BLACK] = goldPin();
 const ALL_PARTS = [...PARTS, PIN_GOLD, PIN_BLACK];
 
 // The STL only has three face colours, so pins are found as small connected pieces, split by distance from the pivot end (Y).
@@ -49,7 +50,7 @@ function isLogoRing({ v, color }) {
 // Only flat faces count as scale; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
 function handleLayer(v) {
   const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
-  if (zMin > 3.6 && zMax < 10) return "spacer";
+  if (zMin > 3.6 && zMax < 10) return isRimFace(v) ? "body" : "spacer";
   if (isRimFace(v)) return "body";
   const z = (v[2] + v[5] + v[8]) / 3;
   return z <= 0.3 || z >= 13.3 ? "scale" : "body";
