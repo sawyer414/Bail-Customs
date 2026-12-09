@@ -27,7 +27,9 @@ function isRimFace(v) {
 }
 
 // Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece joining the halves.
+// Only flat faces count as scale/spacer; side walls (rim, stitching, inner wall) stay body colour.
 function handleLayer(v) {
+  if (isRimFace(v)) return "body";
   const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
   if (zMin > 3.6 && zMax < 9.9) return "spacer";
   const z = (v[2] + v[5] + v[8]) / 3;
