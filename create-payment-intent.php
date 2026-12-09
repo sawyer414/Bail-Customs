@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 $input = json_decode((string) file_get_contents('php://input'), true);
 $productId = is_array($input) && is_string($input['product_id'] ?? null) ? $input['product_id'] : '';
+$optionsJson = is_array($input) ? customBuildJson($input['build'] ?? null) : null;
 
 try {
     $db = database();
@@ -32,8 +33,8 @@ try {
         'description' => $product['name'],
         'metadata' => ['product_id' => $product['id']],
     ]);
-    $stmt = $db->prepare('INSERT INTO orders (payment_intent_id, product_id, product_name, amount_cents) VALUES (?, ?, ?, ?)');
-    $stmt->execute([$intent['id'], $product['id'], $product['name'], $total]);
+    $stmt = $db->prepare('INSERT INTO orders (payment_intent_id, product_id, product_name, amount_cents, options) VALUES (?, ?, ?, ?, ?)');
+    $stmt->execute([$intent['id'], $product['id'], $product['name'], $total, $optionsJson]);
     echo json_encode(['clientSecret' => $intent['client_secret'], 'paymentIntentId' => $intent['id'], 'priceCents' => (int) $product['price_cents'], 'shippingCents' => shippingCents(SHIPPING_DOMESTIC_COUNTRY)], JSON_THROW_ON_ERROR);
 } catch (Throwable $e) {
     error_log((string) $e);

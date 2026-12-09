@@ -7,7 +7,7 @@
   const response = await fetch('create-payment-intent.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ product_id: form.dataset.product })
+    body: JSON.stringify({ product_id: form.dataset.product, build: form.dataset.build ? JSON.parse(form.dataset.build) : null })
   });
   const data = await response.json();
   if (!response.ok) {

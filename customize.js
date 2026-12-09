@@ -27,13 +27,13 @@ function isRimFace(v) {
 }
 
 // Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece joining the halves.
-// Only flat faces count as scale/spacer; side walls (rim, stitching, inner wall) stay body colour.
+// Only flat faces count as scale/spacer; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
 function handleLayer(v) {
   if (isRimFace(v)) return "body";
   const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
   if (zMin > 3.6 && zMax < 9.9) return "spacer";
   const z = (v[2] + v[5] + v[8]) / 3;
-  return z < 1.25 || z > 12.25 ? "scale" : "body";
+  return z <= 0.3 || z >= 13.3 ? "scale" : "body";
 }
 
 function buildGeometries(buffer) {
@@ -147,6 +147,14 @@ const honey = form.querySelector("#carbon-honey-type");
 const honeyDefault = honey.value;
 
 function updateContact() {
+  const buy = document.querySelector("#customizer-buy");
+  if (buy) {
+    const q = new URLSearchParams(new URL(buy.href).search);
+    q.set("id", q.get("id"));
+    inputs.forEach((i) => q.set(i.dataset.part, i.value));
+    q.set("carbon-honey", honey.value);
+    buy.href = `checkout.php?${q}`;
+  }
   const lines = inputs.map((i) => `${i.closest(".field").firstElementChild.textContent.trim()}: ${i.dataset.name}`);
   lines.push(`Carbon Honey: ${honey.value}`);
   const body = encodeURIComponent(`I'd like a custom butterfly knife.\n${lines.join("\n")}`);
