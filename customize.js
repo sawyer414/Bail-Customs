@@ -26,11 +26,17 @@ function isRimFace(v) {
   return Math.abs(nz) / len < 0.95;
 }
 
-// Logo letters are the small recessed flat faces (colour 0x77bd, Z < 6.5) inside the logo area; the large fans around them are blade body.
+// Logo letters are the small recessed flat faces (colour 0x77bd, Z < 6.5) inside the logo area and take the body colour; the large fans around them take the edge colour.
 function isLogoLetter({ v, color }) {
   const cx = (v[0] + v[3] + v[6]) / 3, cy = (v[1] + v[4] + v[7]) / 3, cz = (v[2] + v[5] + v[8]) / 3;
   const edge = Math.max(Math.hypot(v[3] - v[0], v[4] - v[1]), Math.hypot(v[6] - v[3], v[7] - v[4]), Math.hypot(v[0] - v[6], v[1] - v[7]));
   return color === 0x77bd && cz < 6.5 && cx > 10.8 && cx < 20.6 && cy > -16 && cy < -7 && edge < 3 && !isRimFace(v);
+}
+
+// Flat recessed faces of the logo area that are not letters (the large fans around them).
+function isLogoFan({ v, color }) {
+  const cx = (v[0] + v[3] + v[6]) / 3, cy = (v[1] + v[4] + v[7]) / 3, cz = (v[2] + v[5] + v[8]) / 3;
+  return color === 0x77bd && cz < 6.5 && cx > 10.8 && cx < 20.6 && cy > -16 && cy < -7 && !isRimFace(v);
 }
 
 // Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the whole middle (Z ~3.6-10) joining the halves, walls included, so body colour only sits on the sides of it.
@@ -78,7 +84,7 @@ function buildGeometries(buffer) {
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
     else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "bite" : "safe"}-${handleLayer(t.v)}`].push(...t.v);
-    else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || isLogoLetter(t)) ? "blade-edge" : "blade-body"].push(...t.v);
+    else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || (isLogoFan(t) && !isLogoLetter(t))) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
 }
