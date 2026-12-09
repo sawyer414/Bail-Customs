@@ -32,8 +32,8 @@ const pieces = split(crossingFace);
 assert.ok(pieces["safe-body"].length && pieces["safe-spacer"].length);
 assert.ok(Math.abs(area(crossingFace) - area(pieces["safe-body"]) - area(pieces["safe-spacer"])) < 1e-8);
 const spacerZ = pieces["safe-spacer"].filter((_, i) => i % 3 === 2);
-assert.equal(Math.min(...spacerZ), 5);
-assert.equal(Math.max(...spacerZ), 8.5);
+assert.equal(Math.min(...spacerZ), 4.25);
+assert.equal(Math.max(...spacerZ), 9.25);
 
 for (const z of [3.65, 9.85]) {
   const face = split([0, 0, z, 10, 0, z, 0, 10, z]);
@@ -47,7 +47,10 @@ const model = vm.runInContext("buildGeometries(buffer)", context);
 for (const handle of ["safe", "bite"]) {
   const spacer = model[`${handle}-spacer`];
   assert.ok(spacer.length > 0);
-  assert.ok(spacer.filter((_, i) => i % 3 === 2).every(z => z >= 5 && z <= 8.5));
+  const zs = spacer.filter((_, i) => i % 3 === 2);
+  assert.ok(zs.every(z => z >= 4.25 && z <= 9.25));
+  assert.equal(Math.min(...zs), 4.25);
+  assert.equal(Math.max(...zs), 9.25);
   const ys = spacer.filter((_, i) => i % 3 === 1);
   assert.ok(Math.min(...ys) < 15 && Math.max(...ys) > 125);
   assert.ok(model[`${handle}-body`].length > 0 && model[`${handle}-scale`].length > 0);
