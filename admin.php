@@ -218,7 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $products = $db->query('SELECT * FROM products ORDER BY sort_order')->fetchAll();
 $pages = $db->query('SELECT * FROM pages ORDER BY sort_order')->fetchAll();
-$orders = $db->query('SELECT * FROM orders ORDER BY id DESC LIMIT 100')->fetchAll();
+$orders = $db->query('SELECT * FROM orders ORDER BY id DESC')->fetchAll();
 $notice = $_SESSION['notice'] ?? '';
 unset($_SESSION['notice']);
 $token = e($_SESSION['csrf']);
@@ -326,9 +326,11 @@ $sum = static fn (array $rows) => array_sum(array_map(static fn ($r) => (int) $r
 <?php endif; ?>
 </section><section><h2>Orders</h2>
 <?php if (!$orders): ?><p>No orders yet.</p><?php else: ?><table><thead><tr><th>Date</th><th>Product</th><th>Colors</th><th>Amount</th><th>Status</th><th>Email</th><th>Ship to</th><th>Label</th><th></th></tr></thead><tbody>
-<?php foreach ($orders as $o): $ship = $o['shipping'] ? json_decode($o['shipping'], true) : null; $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : ''; ?>
-<tr><td><?= e($o['created_at']) ?></td><td><?= e($o['product_name']) ?></td><td><?php $opts = $o['options'] ? json_decode($o['options'], true) : null; if (is_array($opts) && is_array($opts['parts'] ?? null)): ?><div class="order-colors"><?php $bits = []; foreach ($opts['parts'] as $part) { $bits[] = e((string) ($part['label'] ?? '')) . ': ' . e((string) ($part['name'] ?? '')); } $bits[] = 'Carbon Honey: ' . e((string) ($opts['carbon_honey'] ?? '')); echo implode(' · ', $bits); ?></div><?php else: ?>—<?php endif; ?></td><td><?= e(priceText($o['amount_cents'])) ?></td><td><?= e($o['status']) ?></td><td><?= e($o['email']) ?></td><td><?= e($addr) ?></td><td><?php if ($addr !== ''): ?><a href="https://dashboard.stripe.com/<?= strncmp(stripeSecret(), 'sk_test_', 8) === 0 ? 'test/' : '' ?>payments/<?= e(rawurlencode($o['payment_intent_id'])) ?>" target="parcelcraft" onclick="window.open(this.href,'parcelcraft','popup,width=1200,height=850');return false;" rel="noopener noreferrer">Create label</a><?php endif; ?></td><td><?php deleteForm('delete-order', (string) $o['id'], $token); ?></td></tr>
-<?php endforeach; ?></tbody></table><?php endif; ?>
+<?php foreach ($orders as $i => $o): $ship = $o['shipping'] ? json_decode($o['shipping'], true) : null; $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : ''; ?>
+<tr<?= $i >= 10 ? ' class="order-extra" hidden' : '' ?>><td><?= e($o['created_at']) ?></td><td><?= e($o['product_name']) ?></td><td><?php $opts = $o['options'] ? json_decode($o['options'], true) : null; if (is_array($opts) && is_array($opts['parts'] ?? null)): ?><div class="order-colors"><?php $bits = []; foreach ($opts['parts'] as $part) { $bits[] = e((string) ($part['label'] ?? '')) . ': ' . e((string) ($part['name'] ?? '')); } $bits[] = 'Carbon Honey: ' . e((string) ($opts['carbon_honey'] ?? '')); echo implode(' · ', $bits); ?></div><?php else: ?>—<?php endif; ?></td><td><?= e(priceText($o['amount_cents'])) ?></td><td><?= e($o['status']) ?></td><td><?= e($o['email']) ?></td><td><?= e($addr) ?></td><td><?php if ($addr !== ''): ?><a href="https://dashboard.stripe.com/<?= strncmp(stripeSecret(), 'sk_test_', 8) === 0 ? 'test/' : '' ?>payments/<?= e(rawurlencode($o['payment_intent_id'])) ?>" target="parcelcraft" onclick="window.open(this.href,'parcelcraft','popup,width=1200,height=850');return false;" rel="noopener noreferrer">Create label</a><?php endif; ?></td><td><?php deleteForm('delete-order', (string) $o['id'], $token); ?></td></tr>
+<?php endforeach; ?></tbody></table>
+<?php if (count($orders) > 10): ?><button class="btn" type="button" id="toggle-orders" data-total="<?= count($orders) ?>">Show all <?= count($orders) ?> orders</button>
+<script>document.getElementById('toggle-orders').onclick=function(){var r=document.querySelectorAll('.order-extra'),h=r[0].hidden;r.forEach(function(x){x.hidden=!h});this.textContent=h?'Show recent 10 only':'Show all '+this.dataset.total+' orders'}</script><?php endif; ?><?php endif; ?>
 </section><section><h2>Administrators</h2>
 <details><summary>Add administrator</summary>
 <form method="post" class="admin-form">
