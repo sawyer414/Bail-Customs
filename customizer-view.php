@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Included by product.php for the sankaku-pro product; expects $product.
 $palette = ['#000000' => 'Black', '#A6A6A6' => 'Gray', '#FFFFFF' => 'White', '#77FF58' => 'Green', '#00E5F0' => 'Cyan', '#008BE0' => 'Blue', '#8000D5' => 'Purple', '#E000FF' => 'Magenta', '#EE95EE' => 'Pink', '#FF0000' => 'Red', '#FF8C00' => 'Orange'];
-$defaults = ['part-blade-body' => '#A6A6A6', 'part-blade-edge' => '#FFFFFF', 'part-safe-body' => '#000000', 'part-safe-spacer' => '#FF8C00', 'part-bite-body' => '#000000', 'part-bite-spacer' => '#FF8C00'];
+$defaults = ['part-blade-body' => '#A6A6A6', 'part-blade-edge' => '#FFFFFF', 'part-safe-body' => '#000000', 'part-safe-scale' => '#000000', 'part-safe-spacer' => '#FF8C00', 'part-bite-body' => '#000000', 'part-bite-scale' => '#000000', 'part-bite-spacer' => '#FF8C00'];
 $colorSelect = function (string $part) use ($palette, $defaults): void {
     echo '<input type="hidden" data-part="' . $part . '" value="' . $defaults[$part] . '" data-name="' . $palette[$defaults[$part]] . '">';
     echo '<div class="swatches" role="radiogroup">';
@@ -29,8 +29,10 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
       <div class="field"><span class="field-label">Blade body</span> <?php $colorSelect('part-blade-body'); ?></div>
       <div class="field"><span class="field-label">Blade edge</span> <?php $colorSelect('part-blade-edge'); ?></div>
       <div class="field"><span class="field-label">Safe handle body</span> <?php $colorSelect('part-safe-body'); ?></div>
+      <div class="field"><span class="field-label">Safe handle scale</span> <?php $colorSelect('part-safe-scale'); ?></div>
       <div class="field"><span class="field-label">Safe handle spacer</span> <?php $colorSelect('part-safe-spacer'); ?></div>
       <div class="field"><span class="field-label">Bite handle body</span> <?php $colorSelect('part-bite-body'); ?></div>
+      <div class="field"><span class="field-label">Bite handle scale</span> <?php $colorSelect('part-bite-scale'); ?></div>
       <div class="field"><span class="field-label">Bite handle spacer</span> <?php $colorSelect('part-bite-spacer'); ?></div>
       <div class="field"><span class="field-label">Carbon Honey</span>
         <div class="honey-picker" role="radiogroup">
