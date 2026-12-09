@@ -115,4 +115,38 @@ function updateOrderFromIntent(PDO $db, array $intent): void
         is_array($shipping) ? json_encode($shipping, JSON_THROW_ON_ERROR) : null,
         (string) $intent['id'],
     ]);
+    sendReceiptEmail($db, $intent);
+}
+
+// Emails the customer a receipt once per order; the site_meta row is an atomic "already sent" claim.
+function sendReceiptEmail(PDO $db, array $intent): void
+{
+    if (($intent['status'] ?? '') !== 'succeeded') {
+        return;
+    }
+    $stmt = $db->prepare('SELECT product_name, amount_cents, email, shipping FROM orders WHERE payment_intent_id = ?');
+    $stmt->execute([(string) $intent['id']]);
+    $order = $stmt->fetch();
+    $to = $order ? (string) $order['email'] : '';
+    if ($to === '' || preg_match('/[\r\n,;<>]/', $to) || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        return;
+    }
+    $claim = $db->prepare('INSERT IGNORE INTO site_meta (name) VALUES (?)');
+    $claim->execute(['receipt-' . $intent['id']]);
+    if ($claim->rowCount() !== 1) {
+        return;
+    }
+    $ship = $order['shipping'] ? json_decode((string) $order['shipping'], true) : null;
+    $addr = is_array($ship) ? implode(', ', array_filter(array_merge([$ship['name'] ?? ''], array_map('strval', is_array($ship['address'] ?? null) ? $ship['address'] : [])))) : '';
+    $host = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
+    $from = getenv('RECEIPT_FROM_EMAIL') ?: 'orders@' . $host;
+    $body = "Thank you for your order!\r\n\r\nItem: " . str_replace(["\r", "\n"], ' ', (string) $order['product_name']) .
+        "\r\nTotal paid (including shipping): " . priceText($order['amount_cents']) .
+        "\r\nOrder reference: " . $intent['id'] .
+        ($addr !== '' ? "\r\nShipping to: " . str_replace(["\r", "\n"], ' ', $addr) : '') . "\r\n";
+    $sent = mail($to, 'Your Bail Customs receipt', $body, "From: $from\r\nContent-Type: text/plain; charset=UTF-8");
+    if (!$sent) {
+        $db->prepare('DELETE FROM site_meta WHERE name = ?')->execute(['receipt-' . $intent['id']]);
+        error_log('Receipt email failed for ' . $intent['id']);
+    }
 }
