@@ -12,13 +12,22 @@ for (const p of PARTS) {
 }
 
 const PIN_GOLD = "pin-gold", PIN_BLACK = "pin-black";
-materials[PIN_GOLD] = new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.8, roughness: 0.3 });
-materials[PIN_BLACK] = new THREE.MeshStandardMaterial({ color: "#000000", metalness: 0.35, roughness: 0.45 });
+materials[PIN_GOLD] = new THREE.MeshStandardMaterial({ color: "#000000", metalness: 0.35, roughness: 0.45 });
+materials[PIN_BLACK] = new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.8, roughness: 0.3 });
 const ALL_PARTS = [...PARTS, PIN_GOLD, PIN_BLACK];
 
 // The STL only has three face colours, so pins are found as small connected pieces, split by distance from the pivot end (Y).
-function partOf(color, x, y) {
-  if (y < -7) return color === 0x77bd ? "blade-edge" : "blade-body";
+// Blade edge = only the thin outer rim (faces standing roughly vertical); all flat faces use the body colour.
+function isRimFace(v) {
+  const ux = v[3] - v[0], uy = v[4] - v[1], uz = v[5] - v[2];
+  const wx = v[6] - v[0], wy = v[7] - v[1], wz = v[8] - v[2];
+  const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  return Math.abs(nz) / len < 0.5;
+}
+
+function partOf(color, x, y, v) {
+  if (y < -7) return isRimFace(v) ? "blade-edge" : "blade-body";
   return `${x < 37 ? "safe" : "bite"}-${color === 0x77bd ? "spacer" : "body"}`;
 }
 
@@ -57,7 +66,7 @@ function buildGeometries(buffer) {
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
     else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "safe" : "bite"}-body`].push(...t.v);
-    else lists[partOf(t.color, (t.v[0] + t.v[3] + t.v[6]) / 3, (t.v[1] + t.v[4] + t.v[7]) / 3)].push(...t.v);
+    else lists[partOf(t.color, (t.v[0] + t.v[3] + t.v[6]) / 3, (t.v[1] + t.v[4] + t.v[7]) / 3, t.v)].push(...t.v);
   }
   return lists;
 }
