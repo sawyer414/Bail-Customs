@@ -39,6 +39,12 @@ function isLogoFan({ v, color }) {
   return color === 0x77bd && cz < 6.5 && cx > 10.8 && cx < 20.6 && cy > -16 && cy < -7 && !isRimFace(v);
 }
 
+// The flat disc around the letters (colour 0x4e73, Z 4.65) is the logo ring and takes the edge colour.
+function isLogoRing({ v, color }) {
+  const cx = (v[0] + v[3] + v[6]) / 3, cy = (v[1] + v[4] + v[7]) / 3;
+  return color === 0x4e73 && Math.abs((v[2] + v[5] + v[8]) / 3 - 4.65) < 0.01 && Math.max(v[2], v[5], v[8]) - Math.min(v[2], v[5], v[8]) < 0.001 && cx > 10 && cx < 20.6 && cy > -17 && cy < -6.8;
+}
+
 // Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the whole middle (Z ~3.6-10) joining the halves, walls included, so body colour only sits on the sides of it.
 // Only flat faces count as scale; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
 function handleLayer(v) {
@@ -84,7 +90,7 @@ function buildGeometries(buffer) {
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
     else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "bite" : "safe"}-${handleLayer(t.v)}`].push(...t.v);
-    else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || (isLogoFan(t) && !isLogoLetter(t))) ? "blade-edge" : "blade-body"].push(...t.v);
+    else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || (isLogoFan(t) && !isLogoLetter(t)) || isLogoRing(t)) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
 }
