@@ -4,30 +4,60 @@ const defaults = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.value])
 const defaultNames = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.dataset.name]));
 
 const stage = document.getElementById("knife-stage");
-const PARTS = ["blade-body", "blade-edge", "safe-scale", "safe-body", "safe-spacer", "bite-scale", "bite-body", "bite-spacer"];
+const PARTS = ["blade-body", "blade-edge", "safe-body", "safe-spacer", "bite-body", "bite-spacer"];
 const materials = {};
 for (const p of PARTS) {
   const input = inputs.find((i) => i.dataset.part === `part-${p}`);
   materials[p] = new THREE.MeshStandardMaterial({ color: input.value, metalness: 0.35, roughness: 0.45 });
 }
 
-// The STL only has three face colours, so parts are split by face colour, blade/handle (Y) and handle side (X).
+const PIN_GOLD = "pin-gold", PIN_BLACK = "pin-black";
+materials[PIN_GOLD] = new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.8, roughness: 0.3 });
+materials[PIN_BLACK] = new THREE.MeshStandardMaterial({ color: "#000000", metalness: 0.35, roughness: 0.45 });
+const ALL_PARTS = [...PARTS, PIN_GOLD, PIN_BLACK];
+
+// The STL only has three face colours, so pins are found as small connected pieces, split by distance from the pivot end (Y).
 function partOf(color, x, y) {
   if (y < -7) return color === 0x77bd ? "blade-edge" : "blade-body";
-  const side = x < 37 ? "safe" : "bite";
-  return `${side}-${color === 0x77bd ? "spacer" : color === 0x5ef7 ? "scale" : "body"}`;
+  return `${x < 37 ? "safe" : "bite"}-${color === 0x77bd ? "spacer" : "body"}`;
 }
 
 function buildGeometries(buffer) {
   const view = new DataView(buffer);
   const count = view.getUint32(80, true);
-  const lists = Object.fromEntries(PARTS.map((p) => [p, []]));
+  const tris = [], parent = [], ids = new Map();
+  const find = (a) => { while (parent[a] !== a) a = parent[a] = parent[parent[a]]; return a; };
   for (let t = 0; t < count; t++) {
     const o = 84 + t * 50;
-    const v = [];
+    const v = [], vid = [];
     for (let k = 0; k < 9; k++) v.push(view.getFloat32(o + 12 + k * 4, true));
-    const x = (v[0] + v[3] + v[6]) / 3, y = (v[1] + v[4] + v[7]) / 3;
-    lists[partOf(view.getUint16(o + 48, true), x, y)].push(...v);
+    for (let k = 0; k < 9; k += 3) {
+      const key = `${v[k].toFixed(3)},${v[k + 1].toFixed(3)},${v[k + 2].toFixed(3)}`;
+      if (!ids.has(key)) { ids.set(key, parent.length); parent.push(parent.length); }
+      vid.push(ids.get(key));
+    }
+    parent[find(vid[0])] = find(vid[1]);
+    parent[find(vid[1])] = find(vid[2]);
+    tris.push({ v, id: vid[0], color: view.getUint16(o + 48, true) });
+  }
+  const comps = new Map();
+  for (const t of tris) {
+    const c = comps.get(find(t.id)) || { n: 0, minX: Infinity, minY: Infinity, maxY: -Infinity, pin: false };
+    c.n++;
+    c.minX = Math.min(c.minX, t.v[0], t.v[3], t.v[6]);
+    c.minY = Math.min(c.minY, t.v[1], t.v[4], t.v[7]);
+    c.maxY = Math.max(c.maxY, t.v[1], t.v[4], t.v[7]);
+    c.pin ||= t.color === 0x5ef7;
+    comps.set(find(t.id), c);
+  }
+  const lists = Object.fromEntries(ALL_PARTS.map((p) => [p, []]));
+  for (const t of tris) {
+    const c = comps.get(find(t.id));
+    const cy = (c.minY + c.maxY) / 2;
+    const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
+    if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
+    else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "safe" : "bite"}-body`].push(...t.v);
+    else lists[partOf(t.color, (t.v[0] + t.v[3] + t.v[6]) / 3, (t.v[1] + t.v[4] + t.v[7]) / 3)].push(...t.v);
   }
   return lists;
 }
@@ -60,7 +90,7 @@ fetch("Sankaku%20Pro.stl")
   .then((buffer) => {
     const model = new THREE.Group();
     const lists = buildGeometries(buffer);
-    for (const p of PARTS) {
+    for (const p of ALL_PARTS) {
       if (!lists[p].length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(lists[p], 3));
