@@ -24,6 +24,7 @@ the web server's PHP process, which take precedence over saved settings:
 | `STRIPE_SECRET_KEY` | Secret API key (`sk_...`) |
 | `STRIPE_PUBLISHABLE_KEY` | Publishable key (`pk_...`) |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_...`) for the webhook |
+| `RECEIPT_FROM_EMAIL` | Optional sender address for emailed receipts (defaults to `orders@<site host>`; the server must be able to send mail via PHP `mail()`) |
 
 In the Stripe dashboard add a webhook endpoint to
 `https://YOUR-SITE/stripe-webhook.php` listening for `payment_intent.succeeded`,

@@ -29,7 +29,7 @@ function isRimFace(v) {
 // Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece joining the halves.
 function handleLayer(v) {
   const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
-  if (zMin > 3.7 && zMax < 9.8) return "spacer";
+  if (zMin > 3.6 && zMax < 9.9) return "spacer";
   const z = (v[2] + v[5] + v[8]) / 3;
   return z < 1.25 || z > 12.25 ? "scale" : "body";
 }
@@ -68,7 +68,7 @@ function buildGeometries(buffer) {
     const cy = (c.minY + c.maxY) / 2;
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
-    else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "safe" : "bite"}-${handleLayer(t.v)}`].push(...t.v);
+    else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "bite" : "safe"}-${handleLayer(t.v)}`].push(...t.v);
     else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && isRimFace(t.v) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
