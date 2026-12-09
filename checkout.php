@@ -28,6 +28,11 @@ foreach ($buildKeys as $key) {
     }
 }
 $buildJson = customBuildJson($build) === null ? '' : json_encode($build, JSON_THROW_ON_ERROR);
+// The customizable knife must be bought through its customizer so the chosen colors are recorded with the order.
+if ($buildJson === '' && $product['id'] === 'sankaku-pro') {
+    header('Location: ' . productUrl($product['id']), true, 303);
+    exit;
+}
 pageHeader('Checkout');
 ?>
 <main class="detail-page"><div class="container">
