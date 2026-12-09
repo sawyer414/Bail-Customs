@@ -1,0 +1,53 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..");
+const source = fs.readFileSync(path.join(root, "customize.js"), "utf8");
+const geometryCode = source.slice(source.indexOf("function isRimFace"), source.indexOf("const renderer ="));
+const context = vm.createContext({});
+vm.runInContext(`const PIN_GOLD = "pin-gold", PIN_BLACK = "pin-black";
+const ALL_PARTS = ["blade-body", "blade-edge", "safe-body", "safe-scale", "safe-spacer", "bite-body", "bite-scale", "bite-spacer", PIN_GOLD, PIN_BLACK];\n${geometryCode}`, context);
+
+function area(vertices) {
+  let total = 0;
+  for (let i = 0; i < vertices.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = vertices.slice(i, i + 9);
+    const ux = bx - ax, uy = by - ay, uz = bz - az;
+    const vx = cx - ax, vy = cy - ay, vz = cz - az;
+    total += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+  }
+  return total;
+}
+
+const split = vm.runInContext(`(v) => {
+  const lists = {"safe-body": [], "safe-scale": [], "safe-spacer": []};
+  appendHandleFace(lists, "safe", v);
+  return lists;
+}`, context);
+
+const crossingFace = [0, 0, 3.65, 0, 10, 9.85, 0, 0, 9.85];
+const pieces = split(crossingFace);
+assert.ok(pieces["safe-body"].length && pieces["safe-spacer"].length);
+assert.ok(Math.abs(area(crossingFace) - area(pieces["safe-body"]) - area(pieces["safe-spacer"])) < 1e-8);
+assert.ok(pieces["safe-spacer"].filter((_, i) => i % 3 === 2).every(z => z >= 5.25 && z <= 8.25));
+
+for (const z of [3.65, 9.85]) {
+  const face = split([0, 0, z, 10, 0, z, 0, 10, z]);
+  assert.equal(face["safe-spacer"].length, 0);
+  assert.equal(face["safe-body"].length, 9);
+}
+
+const stl = fs.readFileSync(path.join(root, "Sankaku Pro.stl"));
+context.buffer = stl.buffer.slice(stl.byteOffset, stl.byteOffset + stl.byteLength);
+const model = vm.runInContext("buildGeometries(buffer)", context);
+for (const handle of ["safe", "bite"]) {
+  const spacer = model[`${handle}-spacer`];
+  assert.ok(spacer.length > 0);
+  assert.ok(spacer.filter((_, i) => i % 3 === 2).every(z => z >= 5.25 && z <= 8.25));
+  const ys = spacer.filter((_, i) => i % 3 === 1);
+  assert.ok(Math.min(...ys) < 15 && Math.max(...ys) > 125);
+  assert.ok(model[`${handle}-body`].length > 0 && model[`${handle}-scale`].length > 0);
+}
+console.log("Customizer geometry checks passed.");
