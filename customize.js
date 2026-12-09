@@ -33,11 +33,11 @@ function isLogoLetter({ v, color }) {
   return color === 0x77bd && cz < 6.5 && cx > 10.8 && cx < 20.6 && cy > -16 && cy < -7 && edge < 3 && !isRimFace(v);
 }
 
-// Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece (Z ~3.7-9.9) joining the halves; its full-depth walls (Z span > 3) line the inside of each half and stay body colour.
+// Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the whole middle (Z ~3.6-10) joining the halves, walls included, so body colour only sits on the sides of it.
 // Only flat faces count as scale; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
 function handleLayer(v) {
   const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
-  if (zMin > 3.6 && zMax < 10) return zMax - zMin > 3 && isRimFace(v) ? "body" : "spacer";
+  if (zMin > 3.6 && zMax < 10) return "spacer";
   if (isRimFace(v)) return "body";
   const z = (v[2] + v[5] + v[8]) / 3;
   return z <= 0.3 || z >= 13.3 ? "scale" : "body";
