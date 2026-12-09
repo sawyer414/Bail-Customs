@@ -48,7 +48,7 @@ function isLogoRing({ v, color }) {
 
 // The STL merges the spacer with the handle. Split faces at the central band
 // so the exposed inner faces at Z 3.65 and 9.85 remain body-coloured.
-const SPACER_MIN_Z = 5.25, SPACER_MAX_Z = 8.25;
+const SPACER_MIN_Z = 5, SPACER_MAX_Z = 8.5;
 
 function handleLayer(v) {
   if (isRimFace(v)) return "body";
