@@ -107,10 +107,15 @@ scene.add(sun);
 const pivot = new THREE.Group();
 scene.add(pivot);
 
+let modelHeight = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  if (modelHeight) {
+    const t = Math.tan((camera.fov * Math.PI) / 360);
+    camera.position.set(0, 0, Math.max(modelHeight / 2 / (t * camera.aspect), modelHeight / 2 / t / 3) * 1.7);
+  }
   camera.updateProjectionMatrix();
   draw();
 }
@@ -138,22 +143,26 @@ fetch("Sankaku%20Pro.stl")
     holder.add(model);
     pivot.add(holder);
     const size = box.getSize(new THREE.Vector3());
-    const fov = (camera.fov * Math.PI) / 180;
-    camera.position.set(0, 0, Math.max(size.y / 2 / (Math.tan(fov / 2) * camera.aspect), size.y / 2 / Math.tan(fov / 2) / 3) * 1.7);
+    modelHeight = size.y;
     resize();
   });
 
 let rotX = 0.25, rotY = 0.35, drag = null;
 const render = () => { pivot.rotation.set(rotX, rotY, 0); draw(); };
-stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; stage.setPointerCapture(e.pointerId); });
+let moved = 0;
+const setFull = (on) => { stage.classList.toggle("fullscreen", on); document.body.classList.toggle("knife-full", on); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setFull(false); });
+stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; moved = 0; stage.setPointerCapture(e.pointerId); });
 stage.addEventListener("pointermove", (e) => {
   if (!drag) return;
+  moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
   rotY += (e.clientX - drag.x) * 0.01;
   rotX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotX + (e.clientY - drag.y) * 0.01));
   drag = { x: e.clientX, y: e.clientY };
   render();
 });
-["pointerup", "pointercancel"].forEach((t) => stage.addEventListener(t, () => { drag = null; }));
+stage.addEventListener("pointerup", () => { if (drag && moved < 5) setFull(!stage.classList.contains("fullscreen")); drag = null; });
+stage.addEventListener("pointercancel", () => { drag = null; });
 render();
 
 function apply(input) {

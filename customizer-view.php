@@ -18,7 +18,7 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
   <div class="container customizer-grid">
     <div class="customizer-preview">
       <div id="knife-stage" class="knife-stage" aria-label="Drag to rotate the knife"></div>
-      <p class="knife-hint">Drag to rotate</p>
+      <p class="knife-hint">Drag to rotate · Click to enlarge (Esc to close)</p>
       <p class="customizer-description"><?= nl2br(e($product['description'])) ?></p>
     </div>
     <form class="customizer-controls" id="customizer-form">
