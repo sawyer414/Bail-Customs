@@ -26,12 +26,12 @@ function isRimFace(v) {
   return Math.abs(nz) / len < 0.95;
 }
 
-// Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece joining the halves.
-// Only flat faces count as scale/spacer; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
+// Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece (Z ~3.7-9.9, walls included) joining the halves.
+// Only flat faces count as scale; side walls and the stitching just under each scale (Z 0.3-1.25 / 12.25-13.3) stay body colour.
 function handleLayer(v) {
-  if (isRimFace(v)) return "body";
   const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
-  if (zMin > 3.6 && zMax < 9.9) return "spacer";
+  if (zMin > 3.6 && zMax < 10) return "spacer";
+  if (isRimFace(v)) return "body";
   const z = (v[2] + v[5] + v[8]) / 3;
   return z <= 0.3 || z >= 13.3 ? "scale" : "body";
 }
