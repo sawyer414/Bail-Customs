@@ -4,7 +4,7 @@ const defaults = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.value])
 const defaultNames = Object.fromEntries(inputs.map((i) => [i.dataset.part, i.dataset.name]));
 
 const stage = document.getElementById("knife-stage");
-const PARTS = ["blade-body", "blade-edge", "safe-body", "safe-spacer", "bite-body", "bite-spacer"];
+const PARTS = ["blade-body", "blade-edge", "safe-body", "safe-scale", "safe-spacer", "bite-body", "bite-scale", "bite-spacer"];
 const materials = {};
 for (const p of PARTS) {
   const input = inputs.find((i) => i.dataset.part === `part-${p}`);
@@ -17,18 +17,21 @@ materials[PIN_BLACK] = new THREE.MeshStandardMaterial({ color: "#D4AF37", metaln
 const ALL_PARTS = [...PARTS, PIN_GOLD, PIN_BLACK];
 
 // The STL only has three face colours, so pins are found as small connected pieces, split by distance from the pivot end (Y).
-// Blade edge = only the thin outer rim (faces standing roughly vertical); all flat faces use the body colour.
+// Blade edge = the rim plus the bevel, out to where the surface goes flat; flat faces use the body colour.
 function isRimFace(v) {
   const ux = v[3] - v[0], uy = v[4] - v[1], uz = v[5] - v[2];
   const wx = v[6] - v[0], wy = v[7] - v[1], wz = v[8] - v[2];
   const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
   const len = Math.hypot(nx, ny, nz) || 1;
-  return Math.abs(nz) / len < 0.5;
+  return Math.abs(nz) / len < 0.95;
 }
 
-function partOf(color, x, y, v) {
-  if (y < -7) return isRimFace(v) ? "blade-edge" : "blade-body";
-  return `${x < 37 ? "safe" : "bite"}-${color === 0x77bd ? "spacer" : "body"}`;
+// Handle layers by depth (Z): scales are the outer layer of each half, the spacer is the piece joining the halves.
+function handleLayer(v) {
+  const zMin = Math.min(v[2], v[5], v[8]), zMax = Math.max(v[2], v[5], v[8]);
+  if (zMin > 3.7 && zMax < 9.8) return "spacer";
+  const z = (v[2] + v[5] + v[8]) / 3;
+  return z < 1.25 || z > 12.25 ? "scale" : "body";
 }
 
 function buildGeometries(buffer) {
@@ -65,8 +68,8 @@ function buildGeometries(buffer) {
     const cy = (c.minY + c.maxY) / 2;
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
-    else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "safe" : "bite"}-body`].push(...t.v);
-    else lists[partOf(t.color, (t.v[0] + t.v[3] + t.v[6]) / 3, (t.v[1] + t.v[4] + t.v[7]) / 3, t.v)].push(...t.v);
+    else if (c.n > 10000 && cy > 0) lists[`${c.minX < 12 ? "safe" : "bite"}-${handleLayer(t.v)}`].push(...t.v);
+    else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && isRimFace(t.v) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
 }
