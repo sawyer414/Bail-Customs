@@ -19,16 +19,6 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
     <div class="customizer-preview">
       <div id="knife-stage" class="knife-stage" aria-label="Drag to rotate the knife"></div>
       <p class="knife-hint">Drag to rotate</p>
-      <svg id="knife-preview" hidden viewBox="0 0 600 200" role="img" aria-label="Butterfly knife preview">
-        <g data-g="part-blade-body"><path d="M20 100 L150 78 Q210 70 250 88 L250 112 Q210 130 150 122 Z" fill="#A6A6A6" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-blade-edge"><path d="M20 100 L150 122 Q210 130 250 112 L250 106 Q210 122 150 114 L60 100 Z" fill="#FFFFFF" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-safe-scale"><path d="M250 70 L560 56 Q585 56 585 76 L585 82 L250 86 Z" fill="#000000" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-safe-body"><path d="M250 86 L585 82 L585 94 L250 96 Z" fill="#000000" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-safe-spacer"><rect x="390" y="82" width="14" height="14" fill="#FF8C00" stroke="#000" stroke-opacity=".5" stroke-width="2"/><rect x="500" y="82" width="14" height="14" fill="#FF8C00" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-bite-scale"><path d="M250 130 L560 144 Q585 144 585 124 L585 118 L250 114 Z" fill="#000000" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-bite-body"><path d="M250 114 L585 118 L585 106 L250 104 Z" fill="#000000" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-        <g data-g="part-bite-spacer"><rect x="390" y="104" width="14" height="14" fill="#FF8C00" stroke="#000" stroke-opacity=".5" stroke-width="2"/><rect x="500" y="104" width="14" height="14" fill="#FF8C00" stroke="#000" stroke-opacity=".5" stroke-width="2"/></g>
-      </svg>
       <p class="customizer-description"><?= nl2br(e($product['description'])) ?></p>
     </div>
     <form class="customizer-controls" id="customizer-form">
@@ -59,4 +49,9 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
     </form>
   </div>
 </main>
-<script src="customize.js" defer></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+window.THREE = THREE;
+await import("./customize.js");
+</script>
