@@ -28,11 +28,11 @@ $honeyImages = ['Thin' => 'images/CarbonHoney_Thin.JPG', 'Medium' => 'images/Car
       <?php if ($product['price_cents'] !== null && (int) $product['price_cents'] >= 50): ?><div><a class="btn" id="customizer-buy" href="checkout.php?id=<?= rawurlencode($product['id']) ?>">Buy now</a></div><?php endif; ?>
       <div class="field"><span class="field-label">Blade body</span> <?php $colorSelect('part-blade-body'); ?></div>
       <div class="field"><span class="field-label">Blade edge</span> <?php $colorSelect('part-blade-edge'); ?></div>
-      <div class="field"><span class="field-label">Safe handle body</span> <?php $colorSelect('part-safe-body'); ?></div>
       <div class="field"><span class="field-label">Safe handle scale</span> <?php $colorSelect('part-safe-scale'); ?></div>
+      <div class="field"><span class="field-label">Safe handle body</span> <?php $colorSelect('part-safe-body'); ?></div>
       <div class="field"><span class="field-label">Safe handle spacer</span> <?php $colorSelect('part-safe-spacer'); ?></div>
-      <div class="field"><span class="field-label">Bite handle body</span> <?php $colorSelect('part-bite-body'); ?></div>
       <div class="field"><span class="field-label">Bite handle scale</span> <?php $colorSelect('part-bite-scale'); ?></div>
+      <div class="field"><span class="field-label">Bite handle body</span> <?php $colorSelect('part-bite-body'); ?></div>
       <div class="field"><span class="field-label">Bite handle spacer</span> <?php $colorSelect('part-bite-spacer'); ?></div>
       <div class="field"><span class="field-label">Carbon Honey</span>
         <div class="honey-picker" role="radiogroup">

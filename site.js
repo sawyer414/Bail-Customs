@@ -82,7 +82,7 @@ async function loadSite() {
   document.querySelectorAll("[data-product-grid]").forEach((grid) => {
     const featured = grid.dataset.productGrid === "featured";
     const honey = grid.dataset.productGrid === "carbon-honey";
-    const products = featured ? data.products.slice(0, 2) : honey ? data.products.filter((p) => p.id.startsWith("carbon-honey-")) : data.products;
+    const products = featured ? data.products.slice(0, 2) : honey ? data.products.filter((p) => p.id.startsWith("carbon-honey-")).sort((a, b) => ["thin", "medium", "thick"].indexOf(a.id.slice(13)) - ["thin", "medium", "thick"].indexOf(b.id.slice(13))) : data.products;
     grid.replaceChildren(...products.map((product) => renderProduct(product, featured)));
     if (!products.length) grid.textContent = "No products are currently available.";
   });
