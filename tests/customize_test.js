@@ -10,6 +10,17 @@ const context = vm.createContext({});
 vm.runInContext(`const PIN_GOLD = "pin-gold", PIN_BLACK = "pin-black";
 const ALL_PARTS = ["blade-body", "blade-edge", "safe-body", "safe-scale", "safe-spacer", "bite-body", "bite-scale", "bite-spacer", PIN_GOLD, PIN_BLACK];\n${geometryCode}`, context);
 
+const isLogoRing = vm.runInContext("isLogoRing", context);
+function logoFaceAt(x, y) {
+  return { v: [x - 0.1, y - 0.1, 4.65, x + 0.1, y - 0.1, 4.65, x, y + 0.2, 4.65], color: 0x4e73 };
+}
+const isLogoLetter = vm.runInContext("isLogoLetter", context);
+assert.ok(isLogoLetter({ v: [15, -11, 5, 16, -11, 5, 15, -10, 5], color: 0x77bd }), "logo letters should remain blade-body faces");
+for (const [x, y] of [[9.13, -11.83], [16.4, -4.03], [17.1, -17.51], [22.82, -6.3]]) {
+  assert.ok(isLogoRing(logoFaceAt(x, y)), `logo ring should include outer face at ${x}, ${y}`);
+}
+assert.equal(isLogoRing(logoFaceAt(24, -10)), false, "logo ring should not extend beyond the blade mark");
+
 function area(vertices) {
   let total = 0;
   for (let i = 0; i < vertices.length; i += 9) {

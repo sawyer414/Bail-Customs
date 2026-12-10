@@ -40,10 +40,10 @@ function isLogoFan({ v, color }) {
   return color === 0x77bd && cz < 6.5 && cx > 10.8 && cx < 20.6 && cy > -16 && cy < -7 && !isRimFace(v);
 }
 
-// The flat disc around the letters (colour 0x4e73, Z 4.65) is the logo ring and takes the edge colour.
+// The flat disc around the letters (colour 0x4e73, Z 4.65) is the full logo ring and takes the edge colour.
 function isLogoRing({ v, color }) {
   const cx = (v[0] + v[3] + v[6]) / 3, cy = (v[1] + v[4] + v[7]) / 3;
-  return color === 0x4e73 && Math.abs((v[2] + v[5] + v[8]) / 3 - 4.65) < 0.01 && Math.max(v[2], v[5], v[8]) - Math.min(v[2], v[5], v[8]) < 0.001 && cx > 10 && cx < 20.6 && cy > -17 && cy < -6.8;
+  return color === 0x4e73 && Math.abs((v[2] + v[5] + v[8]) / 3 - 4.65) < 0.01 && Math.max(v[2], v[5], v[8]) - Math.min(v[2], v[5], v[8]) < 0.001 && cx > 8.5 && cx < 23.5 && cy > -18 && cy < -3;
 }
 
 // The STL merges the spacer with the handle. Split faces at the central band
