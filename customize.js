@@ -130,7 +130,7 @@ function buildGeometries(buffer) {
     const cy = (c.minY + c.maxY) / 2;
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
     if (c.pin || small) {
-      const pinMaterial = c.pin ? PIN_BLACK : (cy < 60 ? PIN_GOLD : PIN_BLACK);
+      const pinMaterial = c.pin ? (cy > 60 ? PIN_GOLD : PIN_BLACK) : (cy < 60 ? PIN_GOLD : PIN_BLACK);
       lists[pinMaterial].push(...t.v);
     }
     else if (c.n > 10000 && cy > 0) appendHandleFace(lists, c.minX < 12 ? "bite" : "safe", t.v);

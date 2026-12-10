@@ -61,4 +61,8 @@ for (const part of ["pin-gold", "pin-black"]) {
   const ys = hardware.filter((_, i) => i % 3 === 1);
   assert.ok(ys.some(y => y > -5 && y < 15));
 }
+const goldPinYs = model["pin-gold"].filter((_, i) => i % 3 === 1);
+const blackPinYs = model["pin-black"].filter((_, i) => i % 3 === 1);
+assert.ok(goldPinYs.some(y => y > 125), "handle-end rivets should be fixed gold");
+assert.ok(blackPinYs.some(y => y < 15), "blade-end screws should remain black");
 console.log("Customizer geometry checks passed.");
