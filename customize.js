@@ -134,7 +134,7 @@ function buildGeometries(buffer) {
       lists[pinMaterial].push(...t.v);
     }
     else if (c.n > 10000 && cy > 0) appendHandleFace(lists, c.minX < 12 ? "bite" : "safe", t.v);
-    else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || (isLogoFan(t) && !isLogoLetter(t)) || isLogoRing(t)) ? "blade-edge" : "blade-body"].push(...t.v);
+    else lists[isRimFace(t.v) || ((t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && ((isLogoFan(t) && !isLogoLetter(t)) || isLogoRing(t))) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
 }
