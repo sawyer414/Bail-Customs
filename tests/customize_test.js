@@ -55,4 +55,10 @@ for (const handle of ["safe", "bite"]) {
   assert.ok(Math.min(...ys) < 15 && Math.max(...ys) > 125);
   assert.ok(model[`${handle}-body`].length > 0 && model[`${handle}-scale`].length > 0);
 }
+for (const part of ["pin-gold", "pin-black"]) {
+  const hardware = model[part];
+  assert.ok(hardware.length > 0);
+  const ys = hardware.filter((_, i) => i % 3 === 1);
+  assert.ok(ys.some(y => y > -5 && y < 15));
+}
 console.log("Customizer geometry checks passed.");

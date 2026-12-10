@@ -14,10 +14,10 @@ for (const p of PARTS) {
 const PIN_GOLD = "pin-gold", PIN_BLACK = "pin-black";
 const goldPin = () => new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.8, roughness: 0.3 });
 materials[PIN_GOLD] = goldPin();
-materials[PIN_BLACK] = goldPin();
+materials[PIN_BLACK] = new THREE.MeshStandardMaterial({ color: "#111111", metalness: 0.8, roughness: 0.3 });
 const ALL_PARTS = [...PARTS, PIN_GOLD, PIN_BLACK];
 
-// The STL only has three face colours, so pins are found as small connected pieces, split by distance from the pivot end (Y).
+// Pin-marked components are screws; smaller unmarked pieces near the pivot are gold washers.
 // Blade edge = the rim plus the bevel, out to where the surface goes flat; flat faces use the body colour.
 function isRimFace(v) {
   const ux = v[3] - v[0], uy = v[4] - v[1], uz = v[5] - v[2];
@@ -129,7 +129,10 @@ function buildGeometries(buffer) {
     const c = comps.get(find(t.id));
     const cy = (c.minY + c.maxY) / 2;
     const small = c.n < 300 && cy > 0 && t.color !== 0x77bd;
-    if (c.pin || small) lists[cy < 60 ? PIN_GOLD : PIN_BLACK].push(...t.v);
+    if (c.pin || small) {
+      const pinMaterial = c.pin ? PIN_BLACK : (cy < 60 ? PIN_GOLD : PIN_BLACK);
+      lists[pinMaterial].push(...t.v);
+    }
     else if (c.n > 10000 && cy > 0) appendHandleFace(lists, c.minX < 12 ? "bite" : "safe", t.v);
     else lists[(t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && (isRimFace(t.v) || (isLogoFan(t) && !isLogoLetter(t)) || isLogoRing(t)) ? "blade-edge" : "blade-body"].push(...t.v);
   }
