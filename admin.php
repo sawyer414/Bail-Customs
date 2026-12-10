@@ -133,6 +133,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $save->execute([$name, $value]);
             }
+        } elseif ($action === 'upload-image') {
+            $file = $_FILES['image_file'] ?? null;
+            if (!is_array($file) || !is_string($file['tmp_name'] ?? null) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+                throw new InvalidArgumentException('Choose an image to upload (max ' . ini_get('upload_max_filesize') . ').');
+            }
+            if ($file['size'] > 8 * 1024 * 1024) {
+                throw new InvalidArgumentException('Image must be 8 MB or smaller.');
+            }
+            $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+            if (!isset($types[$mime])) {
+                throw new InvalidArgumentException('Only JPG, PNG, GIF, or WebP images are allowed.');
+            }
+            $base = preg_replace('/[^A-Za-z0-9_-]+/', '-', pathinfo((string) $file['name'], PATHINFO_FILENAME));
+            $base = trim(substr($base, 0, 80), '-') ?: 'image';
+            $dir = __DIR__ . '/images';
+            $name = $base . '.' . $types[$mime];
+            for ($i = 2; file_exists("$dir/$name"); $i++) {
+                $name = "$base-$i." . $types[$mime];
+            }
+            if (!move_uploaded_file($file['tmp_name'], "$dir/$name")) {
+                throw new RuntimeException('Could not save uploaded image.');
+            }
+            $_SESSION['notice'] = "Image uploaded as images/$name.";
+            header('Location: admin.php', true, 303);
+            exit;
         } elseif ($action === 'delete-order') {
             $orderId = $_POST['id'] ?? '';
             if (!ctype_digit($orderId)) {
@@ -222,6 +248,13 @@ $orders = $db->query('SELECT * FROM orders ORDER BY id DESC')->fetchAll();
 $notice = $_SESSION['notice'] ?? '';
 unset($_SESSION['notice']);
 $token = e($_SESSION['csrf']);
+function imageChoices(): array
+{
+    $files = glob(__DIR__ . '/images/*.{jpg,jpeg,png,gif,webp,JPG,JPEG,PNG,GIF,WEBP}', GLOB_BRACE) ?: [];
+    $files = array_map(fn($f) => 'images/' . basename($f), $files);
+    sort($files);
+    return $files;
+}
 function productForm(array $p, string $token): void
 {
     $price = $p['price_cents'] === null ? '' : number_format((int) $p['price_cents'] / 100, 2, '.', '');
@@ -231,7 +264,9 @@ function productForm(array $p, string $token): void
       <label>Name <input name="name" maxlength="120" required value="<?= e($p['name']) ?>" /></label>
       <label>Series or category <input name="series" maxlength="120" value="<?= e($p['series']) ?>" /></label>
       <label>Description <textarea name="description" maxlength="5000" required><?= e($p['description']) ?></textarea></label>
-      <label>Image path <input name="image" maxlength="2048" placeholder="images/example.jpg" value="<?= e($p['image']) ?>" /></label>
+      <label>Image <select name="image"><option value="">No image</option>
+        <?php $choices = imageChoices(); if ($p['image'] !== '' && !in_array($p['image'], $choices, true)) { $choices[] = $p['image']; }
+        foreach ($choices as $c): ?><option value="<?= e($c) ?>"<?= $c === $p['image'] ? ' selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?></select></label>
       <label>Price in USD (leave blank for contact pricing) <input name="price" inputmode="decimal" placeholder="0.00" value="<?= e($price) ?>" /></label>
       <button class="btn" type="submit">Save product</button>
     </form>
@@ -259,7 +294,12 @@ function deleteForm(string $action, string $id, string $token): void
 <form method="post"><input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="logout" /><button class="admin-delete" type="submit">Sign out</button></form>
 <?php if ($error !== ''): ?><p class="admin-message" role="alert"><?= e($error) ?> Your changes were not saved; use your browser's back button to recover your input.</p><?php endif; ?>
 <?php if ($notice !== ''): ?><p class="admin-message" role="status"><?= e($notice) ?></p><?php endif; ?>
-<section><h2>Products</h2><p>Images must already exist in the site's images folder.</p>
+<section><h2>Products</h2><p>Pick an image from the site's images folder, or upload a new one below.</p>
+<details><summary>Upload image</summary><form method="post" class="admin-form" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="<?= $token ?>" /><input type="hidden" name="action" value="upload-image" />
+  <label>Image file (JPG, PNG, GIF, WebP) <input type="file" name="image_file" accept="image/jpeg,image/png,image/gif,image/webp" required /></label>
+  <button class="btn" type="submit">Upload to images folder</button>
+</form></details>
 <details><summary>Add product</summary><?php productForm(['id' => '', 'name' => '', 'series' => '', 'description' => '', 'image' => '', 'price_cents' => null], $token); ?></details>
 <?php foreach ($products as $p): ?><details><summary><?= e($p['name']) ?> — <?= e(priceText($p['price_cents'])) ?></summary><?php productForm($p, $token); deleteForm('delete-product', $p['id'], $token); ?></details><?php endforeach; ?>
 </section><section><h2>Content pages</h2><p>These pages appear in the site navigation.</p>
