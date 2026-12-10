@@ -27,7 +27,7 @@ function isRimFace(v) {
   return Math.abs(nz) / len < 0.95;
 }
 
-// Logo letters are the small recessed flat faces (colour 0x77bd, Z < 6.5) inside the logo area and take the body colour; the large fans around them take the edge colour.
+// Logo letters are the small recessed flat faces (colour 0x77bd, Z < 6.5) inside the logo area and take the edge colour; the large fans and ring around them take the body colour.
 function isLogoLetter({ v, color }) {
   const cx = (v[0] + v[3] + v[6]) / 3, cy = (v[1] + v[4] + v[7]) / 3, cz = (v[2] + v[5] + v[8]) / 3;
   const edge = Math.max(Math.hypot(v[3] - v[0], v[4] - v[1]), Math.hypot(v[6] - v[3], v[7] - v[4]), Math.hypot(v[0] - v[6], v[1] - v[7]));
@@ -134,7 +134,7 @@ function buildGeometries(buffer) {
       lists[pinMaterial].push(...t.v);
     }
     else if (c.n > 10000 && cy > 0) appendHandleFace(lists, c.minX < 12 ? "bite" : "safe", t.v);
-    else lists[isRimFace(t.v) || ((t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && ((isLogoFan(t) && !isLogoLetter(t)) || isLogoRing(t))) ? "blade-edge" : "blade-body"].push(...t.v);
+    else lists[isRimFace(t.v) || ((t.v[1] + t.v[4] + t.v[7]) / 3 < -7 && isLogoLetter(t)) ? "blade-edge" : "blade-body"].push(...t.v);
   }
   return lists;
 }
